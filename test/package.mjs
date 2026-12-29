@@ -1,7 +1,7 @@
 // Проверяет npm-пакет так, как им пользуются: пустая папка, команды и примеры из README.
 // Ничего не публикует: пакет отдаёт временный реестр на этом компьютере, остальное берётся с npmjs.org
 import assert from "node:assert/strict";
-import { execFile, spawn } from "node:child_process";
+import { exec, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import http from "node:http";
@@ -9,10 +9,10 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 
-const root = path.resolve(import.meta.dirname, ".."), run = promisify(execFile);
+const root = path.resolve(import.meta.dirname, ".."), run = promisify(exec);
 const temp = mkdtempSync(path.join(tmpdir(), "tg-package-"));
 const manifest = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8"));
-await run("npm", ["pack", "--ignore-scripts", "--pack-destination", temp], { cwd: root });
+await run(`npm pack --ignore-scripts --pack-destination "${temp}"`, { cwd: root });
 const tarball = readFileSync(path.join(temp, `${manifest.name}-${manifest.version}.tgz`));
 
 const registry = http.createServer((req, res) => {
@@ -28,7 +28,7 @@ const address = `http://localhost:${registry.address().port}`;
 const shell = async (dir, command) => {
 	const env = { ...process.env, npm_config_registry: address, npm_config_cache: path.join(temp, "cache-" + path.basename(dir)), npm_config_yes: "true", npm_config_audit: "false", npm_config_fund: "false" };
 	try {
-		return (await run("sh", ["-c", command], { cwd: dir, env, maxBuffer: 1e8 })).stdout;
+		return (await run(command, { cwd: dir, env, maxBuffer: 1e8 })).stdout;
 	} catch (e) {
 		throw new Error(`${command}\n${e.stdout}\n${e.stderr}`);
 	}
@@ -66,7 +66,7 @@ const starter = async () => {
 
 const results = await Promise.allSettled([example(), starter()]);
 registry.close(); registry.closeAllConnections();
-rmSync(temp, { recursive: true, force: true });
+rmSync(temp, { recursive: true, force: true, maxRetries: 5 });
 for (const r of results) if (r.reason) console.error(r.reason.message);
 const ok = results.every(r => !r.reason);
 console.log(ok ? "Пакет работает по README" : "README и пакет расходятся");
