@@ -220,7 +220,8 @@ const tests = {
 		assert.deepEqual(valid(await get()), [true, false]);
 		await t.page.getByLabel("Испортить signature").uncheck();
 		await t.page.getByLabel("Возраст auth_date").selectOption("90000");
-		assert.ok(Date.now() / 1000 - new URLSearchParams(await get()).get("auth_date") >= 90000);
+		const authDate = new URLSearchParams(await get()).get("auth_date");
+		assert.ok(Date.now() / 1000 - authDate >= 90000);
 		// ручной ввод: правка поля ломает подпись, «Подписать» чинит
 		await t.page.getByLabel("Источник").selectOption("manual");
 		await t.page.getByLabel("user", { exact: true }).fill('{"id":42,"first_name":"Fake"}');
@@ -996,7 +997,11 @@ const tests = {
 			const reload = page.getByRole("button", { name: "Перезагрузить расширение" });
 			await reload.waitFor();
 			writeFileSync(path.join(ext, "bridge.js"), fresh);
-			const [again] = await Promise.all([old.waitForEvent("page"), reload.click()]);
+			// Перезагрузка закрывает и саму вкладку, иногда раньше, чем Playwright получит ответ на клик
+			const click = reload.click().catch(e => { if (!/has been closed/.test(e.message)) throw e; });
+			const [again] = await Promise.all([old.waitForEvent("page"), click]);
+			// Пока приложение не загрузилось, выполнять команду негде
+			await again.frameLocator("iframe").locator("h1").waitFor();
 			await again.getByLabel("Команда").fill("1 + 1"); await again.getByLabel("Команда").press("Enter");
 			await again.locator("[data-dir=res]").getByText("2", { exact: true }).waitFor();
 			assert.equal(await again.getByRole("button", { name: "Перезагрузить расширение" }).count(), 0);
