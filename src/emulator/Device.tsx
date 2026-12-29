@@ -87,6 +87,9 @@ const BarButton = ({ button, event }: { button: BottomButton; event: string }) =
 	</button>
 );
 
+/** Кнопки Telegram не отбирают фокус у поля в приложении: иначе клавиатура спрячется, и кнопка уедет из-под пальца до конца нажатия */
+const keepFocus = (e: { preventDefault(): void }) => e.preventDefault();
+
 const Menu = ({ close }: { close: () => void }) => {
 	const { settings: s, rt, layout } = host;
 	const item = (text: string, act: () => void) => <button role="menuitem" onClick={() => { close(); act(); }}>{text}</button>;
@@ -166,7 +169,7 @@ const Device = ({ scale, radius }: { scale: number; radius: number | string }) =
 				<div className={clsx(styles.appSheet, rt.dragHeight !== null && styles.dragging)}
 					style={{ left: l.pad.left, right: l.pad.right, height: l.maxSheet, transform: `translateY(${rt.minimized ? l.h : l.maxSheet - l.sheet}px)`, borderRadius: l.mobile && !rt.fullscreen ? "12px 12px 0 0" : 0, background }}>
 					{!rt.fullscreen && (
-						<div className={styles.header} style={{ background: header, color: onColor(header), paddingLeft: l.safe.left + 8, paddingRight: l.safe.right + 8 }}
+						<div className={styles.header} onMouseDown={keepFocus} style={{ background: header, color: onColor(header), paddingLeft: l.safe.left + 8, paddingRight: l.safe.right + 8 }}
 							onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
 							<button aria-label={backLabel} data-telegram={rt.backButton ? "back" : "close"} onClick={back}>{rt.backButton ? "←" : "✕"}</button>
 							<b>{s.botName}</b>
@@ -193,7 +196,7 @@ const Device = ({ scale, radius }: { scale: number; radius: number | string }) =
 			)}
 
 			{rt.open && !rt.minimized && l.bar > 0 && (
-				<div className={clsx(styles.bar, l.stacked && styles.stacked)} style={{ background: bar, bottom: l.keyboard, height: l.bar, left: l.pad.left, right: l.pad.right, paddingLeft: l.safe.left + 8, paddingRight: l.safe.right + 8 }}>
+				<div className={clsx(styles.bar, l.stacked && styles.stacked)} onMouseDown={keepFocus} style={{ background: bar, bottom: l.keyboard, height: l.bar, left: l.pad.left, right: l.pad.right, paddingLeft: l.safe.left + 8, paddingRight: l.safe.right + 8 }}>
 					{secondaryFirst && secondary.is_visible && <BarButton button={secondary} event="secondary_button_pressed" />}
 					{main.is_visible && <BarButton button={main} event="main_button_pressed" />}
 					{!secondaryFirst && secondary.is_visible && <BarButton button={secondary} event="secondary_button_pressed" />}
@@ -202,7 +205,7 @@ const Device = ({ scale, radius }: { scale: number; radius: number | string }) =
 			{l.keyboard > 0 && <Keyboard />}
 
 			{rt.open && rt.fullscreen && (
-				<div className={styles.floating} style={{ top: l.system.top, left: l.system.left + 12, right: l.system.right + 12 }}>
+				<div className={styles.floating} onMouseDown={keepFocus} style={{ top: l.system.top, left: l.system.left + 12, right: l.system.right + 12 }}>
 					<button data-telegram={rt.backButton ? "back" : "close"} onClick={back}>{rt.backButton ? tr("← Назад") : tr("✕ Закрыть")}</button>
 					<span>
 						<button aria-label={tr("Выйти из полного экрана")} onClick={() => host.exitFullscreen()}>⤡</button>

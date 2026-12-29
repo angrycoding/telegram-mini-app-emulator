@@ -929,6 +929,18 @@ const tests = {
 		await f.locator("#s").click(); await kb.getByText("найти").waitFor();
 		await press("Скрыть клавиатуру"); await kb.waitFor({ state: "detached" });
 		assert.equal(await f.evaluate(() => document.activeElement.tagName), "BODY");
+		// Обычное, не мгновенное нажатие на кнопки Telegram: клавиатура остаётся, кнопка не уезжает из-под пальца
+		await f.evaluate(() => {
+			window.hits = [];
+			Telegram.WebApp.MainButton.setText("Готово").show().onClick(() => hits.push("main"));
+			Telegram.WebApp.BackButton.show().onClick(() => { hits.push("back"); a.remove(); });
+		});
+		await f.locator("#a").click(); await kb.waitFor();
+		await t.page.getByRole("button", { name: "Готово", exact: true }).click({ delay: 150 });
+		await t.page.locator("[data-telegram=back]").click({ delay: 150 });
+		await f.waitForFunction(() => hits.join() === "main,back");
+		// Поле исчезло вместе с формой: клавиатуре больше некуда печатать
+		await kb.waitFor({ state: "detached" });
 		return t;
 	},
 	async "чужой сайт только с разрешения"() {
