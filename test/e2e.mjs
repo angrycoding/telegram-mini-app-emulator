@@ -943,6 +943,57 @@ const tests = {
 		await kb.waitFor({ state: "detached" });
 		return t;
 	},
+	async "полосы прокрутки: на телефоне поверх страницы и гаснут"() {
+		// Playwright сам прячет полосы, поэтому нужен браузер без этого
+		const dir = mkdtempSync(path.join(tmpdir(), "tg-emulator-bars-"));
+		const other = await chromium.launchPersistentContext(dir, {
+			...(executablePath ? { executablePath } : { channel: "chromium" }), headless: true, env: { ...process.env, LANGUAGE: "ru" }, ignoreDefaultArgs: ["--hide-scrollbars"],
+			args: ["--lang=ru", `--disable-extensions-except=${dist}`, `--load-extension=${dist}`],
+		});
+		try {
+			const sw = other.serviceWorkers()[0] ?? await other.waitForEvent("serviceworker"), page = await other.newPage();
+			for (const [device, platform, expected] of [["iphone16pro", "ios", [0, 0, 0, 0, 0]], ["pixel8", "android", [0, 0, 0, 0, 7]], ["tdesktop", "tdesktop", null]]) {
+				await sw.evaluate(o => chrome.storage.local.set(o), { [`settings:${origin}`]: { device, platform } });
+				await page.goto("about:blank"); await page.goto(`${sw.url().replace("background.js", "emulator.html")}?url=${encodeURIComponent(origin)}`);
+				const frame = await (await page.waitForSelector("iframe")).contentFrame();
+				await frame.waitForFunction(() => window.Telegram?.WebApp && document.readyState === "complete");
+				const taken = await frame.evaluate(() => {
+					document.head.insertAdjacentHTML("beforeend", "<style>.own::-webkit-scrollbar { width: 7px; } .thin { scrollbar-width: thin; } .none { scrollbar-width: none; }</style>");
+					document.body.innerHTML = `<div style="height:3000px"></div>`;
+					const box = (parent, name = "") => {
+						const el = document.createElement("div");
+						el.className = name; el.style.cssText = "width:200px;height:50px;overflow-y:scroll"; el.innerHTML = `<p style="height:900px"></p>`;
+						return parent.appendChild(el);
+					};
+					const plain = box(document.body), thin = box(document.body, "thin"), own = box(document.body, "own"), shadow = box(document.body.appendChild(document.createElement("div")).attachShadow({ mode: "open" }));
+					return new Promise(done => setTimeout(() => done([innerWidth - document.documentElement.clientWidth, ...[plain, thin, shadow, own].map(e => 200 - e.clientWidth)]), 50));
+				});
+				// Появляется ли наша полоса, если прокрутить элемент, и пропадает ли потом
+				const drawn = (find, name) => frame.evaluate(async ([find, name]) => {
+					const layer = () => !!document.querySelector("tg-emulator-scrollbars"), wait = ms => new Promise(done => setTimeout(done, ms));
+					const el = find === "page" ? document.scrollingElement : find === "shadow" ? [...document.querySelectorAll("div")].find(e => e.shadowRoot).shadowRoot.firstChild : document.querySelector(find);
+					if (name !== undefined) el.className = name;
+					el.scrollTop += 20; await wait(100);
+					const during = layer(); await wait(1200);
+					return [during, layer()];
+				}, [find, name]);
+				if (expected) {
+					assert.deepEqual(taken, expected, device);
+					for (const what of ["page", ".thin", "shadow"]) assert.deepEqual(await drawn(what), [true, false], `${device}: ${what}`);
+					assert.deepEqual(await drawn(".thin", "none"), [false, false], "приложение спрятало полосу");
+				} else {
+					assert.ok(taken[0] > 0 && taken[1] > 0, "на компьютере полосы обычные");
+					assert.deepEqual(await drawn("page"), [false, false]);
+				}
+				// Переменные моста не видны приложению
+				assert.equal(await frame.evaluate(() => { try { return (0, eval)("typeof LOOK + typeof phoneScrollbars"); } catch (e) { return String(e); } }), "undefinedundefined");
+			}
+			return { errors: [] };
+		} finally {
+			await other.close();
+			rmSync(dir, { recursive: true, force: true });
+		}
+	},
 	async "чужой сайт только с разрешения"() {
 		const app = origin.replace("localhost", "app.test");
 		// Пока доступа нет, приложение не открывается и мост на сайт не попадает

@@ -9,7 +9,9 @@ import replace from "@rollup/plugin-replace";
 
 // Chrome держит старый bridge.js, пока расширение не перезагрузят, а страницу эмулятора берёт с диска сразу.
 // По этой метке эмулятор замечает расхождение
-const bridge = createHash("sha256").update(readFileSync("src/bridge.ts")).update(readFileSync("src/console.ts")).digest("hex").slice(0, 12);
+const bridge = ["bridge", "console", "scrollbars"].reduce((hash, name) => hash.update(readFileSync(`src/${name}.ts`)), createHash("sha256")).digest("hex").slice(0, 12);
+// Мост работает прямо в странице приложения: его переменные не должны попасть в её общую область
+const isBridge = chunk => chunk.name === "bridge";
 
 export default {
 
@@ -21,7 +23,9 @@ export default {
 
 	output: {
 		dir: "dist",
-		format: "esm"
+		format: "esm",
+		banner: chunk => isBridge(chunk) ? "(() => {" : "",
+		footer: chunk => isBridge(chunk) ? "})();" : "",
 	},
 
 

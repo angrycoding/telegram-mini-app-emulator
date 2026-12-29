@@ -1,4 +1,5 @@
 import type { Field, FromApp, Level, ToApp, Value } from "./console";
+import { phoneScrollbars } from "./scrollbars";
 
 // Выполняется в MAIN world до скриптов страницы. Активен только во фрейме, который открыл эмулятор:
 // настройки приходят через window.name, потому что нужны синхронно.
@@ -8,7 +9,7 @@ import type { Field, FromApp, Level, ToApp, Value } from "./console";
 	const host = location.ancestorOrigins[0];
 	if (!host?.startsWith("chrome-extension://")) return;
 
-	let config: { launch: string; proxy: boolean; ua?: string; lang?: string; ru?: boolean };
+	let config: { launch: string; proxy: boolean; ua?: string; phone?: "ios" | "android"; lang?: string; ru?: boolean };
 	try {
 		config = JSON.parse(window.name.slice(PREFIX.length));
 	} catch {
@@ -58,6 +59,8 @@ import type { Field, FromApp, Level, ToApp, Value } from "./console";
 		define("appVersion", config.ua.replace(/^Mozilla\//, ""));
 		define("userAgentData", undefined);
 	}
+
+	if (config.phone) phoneScrollbars(config.phone);
 
 	// SDK по-разному проверяют, что они во фрейме, и часть из них шлёт сообщения строго на web.telegram.org:
 	// браузер такие сообщения эмулятору не доставит. Поэтому и отправку, и приём ведём сами.

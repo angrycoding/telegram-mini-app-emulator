@@ -478,7 +478,7 @@ class Host {
 		this.rt = {
 			...newRuntime(),
 			open: true, src, launch,
-			frameName: "tg-emulator:" + JSON.stringify({ launch: `${Date.now()}-${launch}`, proxy: !isWeb(s.platform), ua, lang: s.lang || undefined, ru: RU }),
+			frameName: "tg-emulator:" + JSON.stringify({ launch: `${Date.now()}-${launch}`, proxy: !isWeb(s.platform), ua, phone: isMobile(s.platform) ? s.platform : undefined, lang: s.lang || undefined, ru: RU }),
 			expanded: !isMobile(s.platform) || !this.opensCompact,
 			fullscreen: s.startMode === "fullscreen",
 			launchKey: this.launchKey(),

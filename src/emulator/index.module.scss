@@ -1,6 +1,6 @@
 :global {
 	:root { color-scheme: light dark; --bg: light-dark(#e9ecef, #14171a); --panel: light-dark(#fff, #1e2226); --line: light-dark(#d5dae0, #343a41); --muted: light-dark(#5c6670, #9aa5b1); --accent: light-dark(#0b6bcb, #6db3f8); }
-	* { box-sizing: border-box; }
+	* { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--muted) 55%, transparent) transparent; }
 	body { margin: 0; font: 13px/1.4 system-ui, sans-serif; }
 	button, input, select, textarea { font: inherit; }
 }
