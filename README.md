@@ -1,6 +1,8 @@
 <p align="center"><img src="https://tg-miniapp-emulator.pages.dev/images/icon-128.png" width="96" alt=""></p>
 <h1 align="center">Unofficial Telegram Mini App Emulator</h1>
 
+[![CI](https://github.com/angrycoding/tg-miniapp-emulator/actions/workflows/ci.yml/badge.svg)](https://github.com/angrycoding/tg-miniapp-emulator/actions/workflows/ci.yml)
+
 Test Telegram Mini Apps on your computer: no phone, no ngrok, no bot. The emulator opens your local app the way Telegram does, with a phone screen, the Main and Back buttons, themes, safe areas and an on-screen keyboard. Click through it by hand or test it with Playwright. Your app keeps its own real Telegram SDK: nothing in it is mocked.
 
 ![An app running in the emulator with the console open](https://tg-miniapp-emulator.pages.dev/images/en/1-console.png)

@@ -3,14 +3,15 @@
 import assert from "node:assert/strict";
 import { exec, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 
 const root = path.resolve(import.meta.dirname, ".."), run = promisify(exec);
-const temp = mkdtempSync(path.join(tmpdir(), "tg-package-"));
+// На Windows tmpdir() бывает коротким (RUNNER~1), а у пользователей папки обычные
+const temp = realpathSync.native(mkdtempSync(path.join(tmpdir(), "tg-package-")));
 const manifest = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8"));
 await run(`npm pack --ignore-scripts --pack-destination "${temp}"`, { cwd: root });
 const tarball = readFileSync(path.join(temp, `${manifest.name}-${manifest.version}.tgz`));

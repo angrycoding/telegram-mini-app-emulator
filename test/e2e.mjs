@@ -765,8 +765,12 @@ const tests = {
 		const h1 = await f.evaluate(() => { const b = document.querySelector("h1").getBoundingClientRect(); return { x: b.x + 20, y: b.y + b.height / 2 }; });
 		// Playwright не учитывает поворот фрейма, поэтому точку считаем сами
 		const at = await t.page.locator("iframe").evaluate(e => { const b = e.getBoundingClientRect(); return { left: b.left, bottom: b.bottom, scale: b.height / 412 }; });
-		await t.page.mouse.click(at.left + h1.y * at.scale, at.bottom - h1.x * at.scale);
-		await f.waitForFunction(() => window.hits === 1);
+		// Сразу после поворота Chromium ещё направляет клики по старому положению фрейма, поэтому первый может пропасть
+		for (let i = 0; i < 5 && !await f.evaluate(() => window.hits); i++) {
+			await t.page.mouse.click(at.left + h1.y * at.scale, at.bottom - h1.x * at.scale);
+			await t.page.waitForTimeout(300);
+		}
+		assert.equal(await f.evaluate(() => window.hits), 1);
 		await f.evaluate(() => Telegram.WebApp.unlockOrientation()); await size(915 - 36);
 		return t;
 	},
