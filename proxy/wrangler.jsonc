@@ -1,0 +1,9 @@
+{
+	"name": "tg-miniapp-emulator-proxy",
+	"main": "worker.js",
+	"compatibility_date": "2026-06-01",
+	"durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "BotRoom" }] },
+	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["BotRoom"] }],
+	// В адресах запросов есть токены ботов, поэтому журналы Cloudflare выключены
+	"observability": { "enabled": false }
+}

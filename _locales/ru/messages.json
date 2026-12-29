@@ -1,0 +1,14 @@
+{
+	"name": {
+		"message": "Неофициальный эмулятор Telegram Mini Apps"
+	},
+	"open": {
+		"message": "Открыть в эмуляторе Telegram"
+	},
+	"exit": {
+		"message": "Выйти из эмулятора"
+	},
+	"description": {
+		"message": "Запуск и отладка Telegram Mini Apps прямо в Chrome, без телефона и туннеля. Не связано с Telegram."
+	}
+}

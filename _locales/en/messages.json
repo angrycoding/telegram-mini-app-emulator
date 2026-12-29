@@ -1,0 +1,14 @@
+{
+	"name": {
+		"message": "Unofficial Telegram Mini App Emulator"
+	},
+	"open": {
+		"message": "Open in Telegram emulator"
+	},
+	"exit": {
+		"message": "Exit the emulator"
+	},
+	"description": {
+		"message": "Run and debug Telegram Mini Apps right in Chrome, no phone or tunnel needed. Not affiliated with Telegram."
+	}
+}

@@ -1,0 +1,100 @@
+// Shared by the command and the Playwright helper: starts Chromium with the emulator and opens an app in it
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
+const DIST = path.join(import.meta.dirname, "../dist");
+/** Fits every device at full size. In a scaled-down screen Playwright clicks miss the app */
+export const VIEWPORT = { width: 1500, height: 1120 };
+
+/** An error the user can fix: shown without a stack trace by the command */
+export class SetupError extends Error {
+	name = "SetupError";
+}
+
+export const tempDir = () => mkdtempSync(path.join(tmpdir(), "telegram-mini-app-emulator-"));
+
+/** The published extension asks for access to each site. Here the user has already named the site, so it is granted up front */
+const copyExtension = to => {
+	if (!existsSync(path.join(DIST, "manifest.json"))) throw new SetupError("The emulator is not built: dist/ is missing. Working from the source code? Run its build script first.");
+	rmSync(to, { recursive: true, force: true });
+	cpSync(DIST, to, { recursive: true });
+	const file = path.join(to, "manifest.json"), manifest = JSON.parse(readFileSync(file, "utf8"));
+	manifest.host_permissions = ["http://*/*", "https://*/*"];
+	delete manifest.optional_host_permissions;
+	writeFileSync(file, JSON.stringify(manifest));
+};
+
+/** dir keeps the browser profile, so the app's data survives while dir does */
+export const launch = async (chromium, dir, options = {}) => {
+	const extension = path.join(dir, "extension"), profile = path.join(dir, "profile");
+	mkdirSync(profile, { recursive: true });
+	copyExtension(extension);
+	let context;
+	try {
+		context = await chromium.launchPersistentContext(profile, {
+			viewport: VIEWPORT, ...options,
+			// The default headless build of Playwright cannot run extensions, the full Chromium can
+			channel: "chromium",
+			env: { ...process.env, LANGUAGE: "en", ...options.env },
+			args: ["--lang=en-US", `--disable-extensions-except=${extension}`, `--load-extension=${extension}`, ...(options.args ?? [])],
+		});
+	} catch (error) {
+		const text = String(error?.message ?? error);
+		if (/Executable doesn't exist|is not found at/.test(text)) throw Object.assign(new SetupError("Chromium for Playwright is not installed. Run: npx playwright install chromium"), { missingBrowser: true });
+		if (/missing dependencies|error while loading shared libraries/i.test(text)) throw new SetupError("Chromium needs system libraries that are missing here. Run: npx playwright install --with-deps chromium");
+		if (/Missing X server|\$DISPLAY/.test(text)) throw new SetupError("There is no display to open a window on. Run it headless: add --screenshot app.png to the command, or use the Playwright helper.");
+		if (/ProcessSingleton|profile (appears to be|is already) in use|existing browser session/i.test(text)) throw new SetupError("The emulator is already open for this app. Close its window, or add --fresh to start a separate one.");
+		throw error;
+	}
+	const worker = context.serviceWorkers()[0] ?? await context.waitForEvent("serviceworker");
+	return { context, home: worker.url().replace("background.js", "emulator.html") };
+};
+
+const reach = async url => {
+	try {
+		await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(10_000) });
+	} catch (error) {
+		const code = error.cause?.code ?? error.name;
+		// A self-signed certificate still means that something answers
+		if (/CERT|SELF_SIGNED|TLS|SSL/i.test(code)) return;
+		throw new SetupError(`Nothing answers at ${url} (${code}). Start your app first, for example with "npm run dev", and check the port.`);
+	}
+};
+
+const SETTINGS = { device: "device", language: "lang", version: "version", botToken: "botToken" };
+
+/** Opens the app the way Telegram does and waits until its SDK has connected */
+export const openApp = async (page, home, url, options = {}, timeout = 15_000) => {
+	await reach(url);
+	if (!page.url().startsWith(home)) await page.goto(home);
+	await page.evaluate(async ({ url, options, names }) => {
+		const { host, devices } = window.telegramEmulator;
+		if (options.device && !Object.hasOwn(devices, options.device)) throw new Error(`Unknown device "${options.device}". Use one of: ${Object.keys(devices).join(", ")}`);
+		const key = `settings:${new URL(url).origin}`;
+		const saved = (await chrome.storage.local.get(key))[key];
+		const patch = { startMode: "expanded", lang: "en-US", ...saved };
+		for (const [option, name] of Object.entries(names)) if (options[option] !== undefined) patch[name] = options[option];
+		if (options.device) patch.platform = devices[options.device].platform;
+		if (options.mode) patch.startMode = options.mode;
+		if (options.theme) Object.assign(patch, { autoScheme: false, scheme: options.theme });
+		if (options.startParam !== undefined) Object.assign(patch, { startParam: options.startParam, launchMode: "direct" });
+		if (options.user) patch.user = { ...host.settings.user, ...saved?.user, ...options.user };
+		// The settings of the app that is open now are written with a delay and must not come after ours
+		host.flush();
+		await chrome.storage.local.set({ [key]: patch });
+		if (options.botToken !== undefined) await chrome.storage.session.set({ [key.replace("settings:", "secret:")]: { botToken: options.botToken, webhookSecret: "" } });
+		host.insets = { safe: options.safeArea, content: options.contentSafeArea };
+		host.log = [];
+		await host.openUrl(url);
+	}, { url, options, names: SETTINGS }).catch(error => {
+		const known = /Unknown device .*/.exec(error.message);
+		throw known ? new SetupError(known[0]) : error;
+	});
+	try {
+		await page.waitForFunction(() => window.telegramEmulator.host.rt.connected, undefined, { timeout });
+	} catch {
+		throw new SetupError(`${url} opened, but it never talked to Telegram. Check that the page loads the SDK before your code: `
+			+ `<script src="https://telegram.org/js/telegram-web-app.js"></script>`);
+	}
+};

@@ -1,0 +1,27 @@
+{
+	"name": "habits-demo",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "vite --port 5173 --strictPort",
+		"emulator": "telegram-mini-app-emulator --target http://localhost:5173",
+		"test": "tsc --noEmit && playwright test",
+		"typecheck": "tsc --noEmit",
+		"build": "vite build"
+	},
+	"dependencies": {
+		"glidestack": "^0.1.0",
+		"react": "^19.3.1",
+		"react-dom": "^19.3.1"
+	},
+	"devDependencies": {
+		"@playwright/test": "^1.66.1",
+		"@types/react": "^19.3.4",
+		"@types/react-dom": "^19.3.0",
+		"@types/telegram-web-app": "^10.1.0",
+		"@vitejs/plugin-react": "^6.4.0",
+		"telegram-mini-app-emulator": "^2.0.0",
+		"typescript": "^7.1.2",
+		"vite": "^8.4.6"
+	}
+}

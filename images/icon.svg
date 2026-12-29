@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+	<defs>
+		<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset=".55" stop-color="#a63df0"/><stop offset="1" stop-color="#f0469b"/></linearGradient>
+		<linearGradient id="screen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#f1e9ff"/></linearGradient>
+	</defs>
+	<rect x="16" y="16" width="96" height="96" rx="24" fill="url(#bg)"/>
+	<g transform="rotate(-7 64 64)">
+		<rect x="37" y="23" width="54" height="84" rx="13" fill="#2a1052" opacity=".25" transform="translate(2 3)"/>
+		<rect x="37" y="22" width="54" height="84" rx="13" fill="#2a1052"/>
+		<rect x="41.500" y="26.500" width="45" height="75" rx="9" fill="url(#screen)"/>
+		<rect x="57" y="30" width="14" height="4" rx="2" fill="#2a1052"/>
+		<g fill="none" stroke="#6d28d9" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+			<path d="M55 48l-7 7 7 7M73 48l7 7-7 7"/>
+			<path d="M66.500 47l-5 16" stroke="#f0469b"/>
+			<path d="M53 75c4 9 18 9 22 0"/>
+		</g>
+	</g>
+</svg>

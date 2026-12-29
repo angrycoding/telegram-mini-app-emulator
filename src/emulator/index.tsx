@@ -1,0 +1,11 @@
+import { createRoot } from "react-dom/client";
+import App from "./App";
+import { host } from "./host";
+import { DEVICES } from "./presets";
+
+window.addEventListener("message", host.receive);
+// Отсюда эмулятором управляют тесты и команда из npm/. Приложению во фрейме это недоступно: у него другой origin
+Object.assign(window, { telegramEmulator: { host, devices: DEVICES } });
+const url = new URLSearchParams(location.search).get("url");
+if (url) host.openUrl(url);
+createRoot(document.getElementById("root")!).render(<App />);

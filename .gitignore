@@ -1,0 +1,8 @@
+node_modules
+dist
+.wrangler
+release
+# Скачивается с telegram.org при запуске тестов
+test/fixtures/telegram-web-app.js
+# Собирает store/site.mjs
+store/site

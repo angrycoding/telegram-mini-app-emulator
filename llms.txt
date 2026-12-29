@@ -1,0 +1,19 @@
+# Unofficial Telegram Mini App Emulator
+
+> npm package `telegram-mini-app-emulator`. Runs and tests Telegram Mini Apps locally, without a phone, ngrok or a bot. The app keeps its real Telegram SDK; the client around it is emulated: Main and Back buttons, popups, themes, safe areas, on-screen keyboard, storage, signed initData. Includes a Playwright helper. Not affiliated with Telegram.
+
+- See an app, no display needed: `npx telegram-mini-app-emulator --target http://localhost:5173 --screenshot app.png`
+- Open it in a window: `npx telegram-mini-app-emulator --target http://localhost:5173`
+- Write tests: `import { test, expect } from "telegram-mini-app-emulator/playwright"`
+- New app with tests: `npx telegram-mini-app-emulator create my-app`
+
+## Docs
+
+- [README](https://tg-miniapp-emulator.pages.dev/readme.md): quick start, Playwright example, FAQ, what to check in real Telegram
+- [Skill for agents](https://tg-miniapp-emulator.pages.dev/skill.md): when to use it, minimal example, common mistakes
+
+## Optional
+
+- [Demo app](https://tg-habits-demo.pages.dev): the starter app, live
+- [glidestack](https://github.com/angrycoding/glidestack): the React router used in the starter app
+- [Privacy policy](https://tg-miniapp-emulator.pages.dev/privacy)

@@ -1,0 +1,73 @@
+// Проверяет npm-пакет так, как им пользуются: пустая папка, команды и примеры из README.
+// Ничего не публикует: пакет отдаёт временный реестр на этом компьютере, остальное берётся с npmjs.org
+import assert from "node:assert/strict";
+import { execFile, spawn } from "node:child_process";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import http from "node:http";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { promisify } from "node:util";
+
+const root = path.resolve(import.meta.dirname, ".."), run = promisify(execFile);
+const temp = mkdtempSync(path.join(tmpdir(), "tg-package-"));
+const manifest = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8"));
+await run("npm", ["pack", "--ignore-scripts", "--pack-destination", temp], { cwd: root });
+const tarball = readFileSync(path.join(temp, `${manifest.name}-${manifest.version}.tgz`));
+
+const registry = http.createServer((req, res) => {
+	if (!req.url.startsWith(`/${manifest.name}`)) return res.writeHead(302, { location: "https://registry.npmjs.org" + req.url }).end();
+	if (req.url.endsWith(".tgz")) return res.end(tarball);
+	const { private: _, devDependencies, ...published } = manifest;
+	const dist = { tarball: `${address}/${manifest.name}/-/package.tgz`, integrity: "sha512-" + createHash("sha512").update(tarball).digest("base64") };
+	res.setHeader("content-type", "application/json").end(JSON.stringify({ name: manifest.name, "dist-tags": { latest: manifest.version }, versions: { [manifest.version]: { ...published, dist } } }));
+});
+await new Promise(done => registry.listen(0, done));
+const address = `http://localhost:${registry.address().port}`;
+
+const shell = async (dir, command) => {
+	const env = { ...process.env, npm_config_registry: address, npm_config_cache: path.join(temp, "cache-" + path.basename(dir)), npm_config_yes: "true", npm_config_audit: "false", npm_config_fund: "false" };
+	try {
+		return (await run("sh", ["-c", command], { cwd: dir, env, maxBuffer: 1e8 })).stdout;
+	} catch (e) {
+		throw new Error(`${command}\n${e.stdout}\n${e.stderr}`);
+	}
+};
+const folder = name => { const dir = path.join(temp, name); mkdirSync(dir); return dir; };
+
+/** Чужое приложение и тест, скопированный из README */
+const example = async () => {
+	const dir = folder("example"), port = 20000 + process.pid % 20000;
+	const [config, spec] = [...readFileSync(path.join(root, "README.md"), "utf8").matchAll(/```ts\n([\s\S]*?)```/g)].map(m => m[1]);
+	writeFileSync(path.join(dir, "index.html"), '<!doctype html><title>Mine</title><script src="https://telegram.org/js/telegram-web-app.js"></script><h1>Mine</h1>');
+	writeFileSync(path.join(dir, "serve.js"), `require("http").createServer((q, r) => r.setHeader("content-type", "text/html").end(require("fs").readFileSync("index.html"))).listen(${port})`);
+	writeFileSync(path.join(dir, "package.json"), '{"name":"mine","scripts":{"dev":"node serve.js"}}');
+	writeFileSync(path.join(dir, "playwright.config.ts"), config.replaceAll("5173", port));
+	mkdirSync(path.join(dir, "tests"));
+	writeFileSync(path.join(dir, "tests/telegram.spec.ts"), spec);
+	await shell(dir, "npm install -D telegram-mini-app-emulator @playwright/test && npx playwright install chromium");
+	console.log(await shell(dir, "npx playwright test"));
+	const app = spawn(process.execPath, ["serve.js"], { cwd: dir });
+	try {
+		await new Promise(done => setTimeout(done, 500));
+		await shell(dir, `npx telegram-mini-app-emulator --target http://localhost:${port} --screenshot app.png`);
+		assert.ok(existsSync(path.join(dir, "app.png")));
+	} finally {
+		app.kill();
+	}
+};
+
+/** Новое приложение из шаблона */
+const starter = async () => {
+	const dir = folder("starter");
+	await shell(dir, "npx telegram-mini-app-emulator create my-app && cd my-app && npm install && npx playwright install chromium");
+	console.log(await shell(dir, "cd my-app && npm test && npm run build"));
+};
+
+const results = await Promise.allSettled([example(), starter()]);
+registry.close(); registry.closeAllConnections();
+rmSync(temp, { recursive: true, force: true });
+for (const r of results) if (r.reason) console.error(r.reason.message);
+const ok = results.every(r => !r.reason);
+console.log(ok ? "Пакет работает по README" : "README и пакет расходятся");
+process.exit(ok ? 0 : 1);
