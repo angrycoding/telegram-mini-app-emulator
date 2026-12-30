@@ -48,7 +48,13 @@ class Telegram {
 
 	async setTheme(theme) { await this.#host(value => window.telegramEmulator.host.setTheme(value), theme); }
 
-	async setLandscape(on = true) { await this.#host(value => window.telegramEmulator.host.setSettings({ landscape: value }), on); }
+	/** Поворачивает сам телефон, поэтому закреплённый экран остаётся как был */
+	async setLandscape(on = true) {
+		await this.#host(value => {
+			const { host } = window.telegramEmulator, { landscape, tilted } = host.settings;
+			if ((landscape !== tilted) !== value) host.rotate();
+		}, on);
+	}
 
 	async setSafeArea(safe, content) {
 		await this.#host(insets => window.telegramEmulator.host.setInsets(insets), content ? { safe, content } : { safe });

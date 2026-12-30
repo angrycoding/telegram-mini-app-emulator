@@ -63,6 +63,7 @@ export interface Telegram {
 	/** Closes the app like the user does */
 	close(): Promise<void>;
 	setTheme(theme: "light" | "dark" | "system"): Promise<void>;
+	/** Turns the phone. If the app or the phone has locked the orientation, the app stays as it was, like on a real phone */
 	setLandscape(on?: boolean): Promise<void>;
 	/** Changes the insets and sends safeAreaChanged */
 	setSafeArea(safe: Insets, content?: Insets): Promise<void>;

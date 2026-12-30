@@ -36,6 +36,39 @@ const shell = async (dir, command) => {
 };
 const folder = name => { const dir = path.join(temp, name); mkdirSync(dir); return dir; };
 
+/** Команда хелпера ведёт себя как кнопка «Повернуть»: закреплённое приложение не поворачивается, пока его не отпустят */
+const ROTATION = `import { expect, test } from 'telegram-mini-app-emulator/playwright';
+
+test('setLandscape respects lockOrientation', async ({ telegram }) => {
+	const app = await telegram.open('/', { device: 'pixel8' });
+	const width = () => app.locator('body').evaluate(() => innerWidth);
+	const lying = async () => { const box = await telegram.device.boundingBox(); return box!.width > box!.height; };
+	const call = (name: string) => app.locator('body').evaluate((_, key) => (window as any).Telegram.WebApp[key](), name);
+	const portrait = await width();
+
+	await telegram.setLandscape();
+	await expect.poll(width).toBeGreaterThan(portrait);
+	await telegram.setLandscape(); // already lying: nothing changes
+	expect(await lying()).toBe(true);
+	await telegram.setLandscape(false);
+	await expect.poll(width).toBe(portrait);
+
+	await call('lockOrientation');
+	await expect.poll(async () => (await telegram.events('web_app_toggle_orientation_lock')).length).toBe(1);
+	await telegram.setLandscape();
+	await expect.poll(lying).toBe(true);
+	await telegram.page.waitForTimeout(300);
+	expect(await width()).toBe(portrait);
+	await telegram.setLandscape(false);
+	await expect.poll(lying).toBe(false);
+
+	await telegram.setLandscape();
+	await call('unlockOrientation');
+	await expect.poll(width).toBeGreaterThan(portrait);
+	expect(await lying()).toBe(true);
+});
+`;
+
 /** Чужое приложение и тест, скопированный из README */
 const example = async () => {
 	const dir = folder("example"), port = 20000 + process.pid % 20000;
@@ -46,6 +79,7 @@ const example = async () => {
 	writeFileSync(path.join(dir, "playwright.config.ts"), config.replaceAll("5173", port));
 	mkdirSync(path.join(dir, "tests"));
 	writeFileSync(path.join(dir, "tests/telegram.spec.ts"), spec);
+	writeFileSync(path.join(dir, "tests/rotation.spec.ts"), ROTATION);
 	await shell(dir, "npm install -D telegram-mini-app-emulator @playwright/test && npx playwright install chromium");
 	console.log(await shell(dir, "npx playwright test"));
 	const app = spawn(process.execPath, ["serve.js"], { cwd: dir });
