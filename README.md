@@ -11,7 +11,9 @@ Test Telegram Mini Apps on your computer: no phone, no ngrok, no bot. The emulat
 
 ## Quick start
 
-You need Node.js 20.19 or newer. Start your app, then run:
+**In your own Chrome:** install the [extension from the Chrome Web Store](https://chromewebstore.google.com/detail/glkioibfjjgphedhchhldbddooffpgof), open your app and click its icon. Nothing else is needed.
+
+**From the command line, for tests and CI:** you need Node.js 20.19 or newer. Start your app, then run:
 
 ```bash
 npx telegram-mini-app-emulator --target http://localhost:5173
@@ -132,7 +134,7 @@ Yes. Run `npx playwright install --with-deps chromium` first.
 
 ### Can I use it in my own Chrome?
 
-Yes, it is a Chrome extension inside. See [Chrome extension](#chrome-extension).
+Yes, [install the extension](https://chromewebstore.google.com/detail/glkioibfjjgphedhchhldbddooffpgof). See [Chrome extension](#chrome-extension).
 
 ## Features
 
@@ -175,7 +177,9 @@ The emulator covers the protocol between your app and Telegram: buttons, popups,
 
 ## Chrome extension
 
-To use the emulator in your own Chrome, version 137 or newer, open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and choose `node_modules/telegram-mini-app-emulator/dist`. Then open your app and click the extension icon. Click it again to return to the normal page.
+To use the emulator in your own Chrome, version 137 or newer, [install it from the Chrome Web Store](https://chromewebstore.google.com/detail/glkioibfjjgphedhchhldbddooffpgof). Then open your app and click the extension icon. Click it again to return to the normal page.
+
+The store reviews every update, so it can be a few versions behind npm. For the latest one, open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and choose `node_modules/telegram-mini-app-emulator/dist`.
 
 To try it without an app of your own, use [Habits](https://tg-habits-demo.pages.dev), the starter app from this package. It also runs in Telegram: [@tg_miniapp_emulator_demo_bot](https://t.me/tg_miniapp_emulator_demo_bot).
 

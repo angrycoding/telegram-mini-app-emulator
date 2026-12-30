@@ -1,5 +1,7 @@
 # Chrome Web Store: что вставлять в форму
 
+Страница расширения: https://chromewebstore.google.com/detail/glkioibfjjgphedhchhldbddooffpgof
+
 Название и короткое описание магазин берёт из архива (`_locales`).
 
 ## Store listing
@@ -24,7 +26,7 @@ WHAT YOU GET
 • Awkward cases on demand: denied permissions, failed payments, old versions, expired or broken initData
 • A console inside the app with logs, protocol events, completion and short docs
 • iPhone, Pixel, Galaxy and Poco with frames, plus Telegram Desktop and Telegram Web
-• Rotation, system language, themes and a working on-screen keyboard
+• Rotation, themes, phone fonts, a working on-screen keyboard and all 79 languages of Telegram
 • Optional connection to your real bot
 
 PRIVACY
@@ -49,7 +51,7 @@ Not affiliated with or endorsed by Telegram.
 • Неудобные случаи: отказ в доступе, неудачная оплата, старая версия, просроченный или испорченный initData
 • Консоль внутри приложения: логи, события протокола, подсказки и краткая справка
 • iPhone, Pixel, Galaxy и Poco с корпусами, Telegram Desktop и Telegram Web
-• Поворот, язык системы, темы и рабочая экранная клавиатура
+• Поворот, темы, шрифты телефона, рабочая экранная клавиатура и все 79 языков Telegram
 • Связь с вашим настоящим ботом, по желанию
 
 КОНФИДЕНЦИАЛЬНОСТЬ
@@ -83,7 +85,7 @@ Reads the address of the current tab when the user clicks the extension icon, to
 **scripting**
 
 ```
-Registers one packaged script (bridge.js) that must run before the app's own scripts, to provide the interface the Telegram client normally gives a Mini App. It exits immediately unless the page is inside the emulator's own frame.
+Registers two packaged scripts. bridge.js must run before the app's own scripts, to provide the interface the Telegram client normally gives a Mini App. frame.js tells the emulator which frame holds the app, so that it can insert one style there: the phone's default font. Both do nothing unless the page is inside the emulator's own frame.
 ```
 
 **declarativeNetRequestWithHostAccess**
