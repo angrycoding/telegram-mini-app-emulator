@@ -1117,6 +1117,39 @@ const tests = {
 		await t.page.waitForTimeout(100); assert.equal(await lang.inputValue(), "en_US");
 		return t;
 	},
+	async "эмодзи на клавиатуре"() {
+		const t = await open("emoji"), f = await t.app();
+		await f.evaluate(() => { document.body.innerHTML = `<input id="a"><input id="n" inputmode="numeric"><input id="m" type="email">`; });
+		const kb = t.page.getByRole("group", { name: "Клавиатура" }), key = name => kb.getByRole("button", { name, exact: true });
+		const group = name => kb.getByRole("region", { name, exact: true });
+		const value = v => f.waitForFunction(x => a.value === x, v);
+		await f.locator("#a").click(); await kb.waitFor();
+		const height = await kb.evaluate(e => e.offsetHeight);
+		await key("Эмодзи").click();
+		assert.equal(await kb.evaluate(e => e.offsetHeight), height, "высота та же");
+		assert.equal(await group("Недавние").count(), 0);
+		// Составные эмодзи вставляются и стираются целиком
+		const family = "👨‍👩‍👧", flag = "🇺🇦", thumb = "👍🏽";
+		await group("Люди и жесты").getByText(thumb, { exact: true }).click(); await value(thumb);
+		await group("Люди и жесты").getByText(family, { exact: true }).click(); await value(thumb + family);
+		// Кнопка группы прокручивает к ней
+		await key("Символы и флаги").click();
+		assert.ok(await group("Символы и флаги").evaluate(e => { const r = e.getBoundingClientRect(), p = e.parentElement.getBoundingClientRect(); return r.top < p.bottom - 20 && r.bottom > p.top; }), "группа видна");
+		await group("Символы и флаги").getByText(flag, { exact: true }).click(); await value(thumb + family + flag);
+		assert.equal(await f.evaluate(() => document.activeElement.id), "a", "фокус остался в поле");
+		await key("Backspace").click(); await value(thumb + family);
+		await key("Backspace").click(); await value(thumb);
+		// Недавние появляются при следующем открытии, последнее первым
+		await key("АБВ").click(); await key("ф").or(key("Ф")).waitFor();
+		await key("Эмодзи").click();
+		assert.deepEqual(await group("Недавние").getByRole("button").allTextContents(), [flag, family, thumb]);
+		// Во всех группах нет повторов
+		const all = await kb.locator("section:not(:first-child) button").allTextContents();
+		assert.equal(new Set(all).size, all.length); assert.ok(all.length > 150);
+		// Для цифр и почты эмодзи нет
+		for (const id of ["n", "m"]) { await f.locator("#" + id).click(); await key("Backspace").waitFor(); await t.page.waitForTimeout(100); assert.equal(await key("Эмодзи").count(), 0, id); }
+		return t;
+	},
 	async "экранная клавиатура"() {
 		const t = await open("keyboard");
 		const f = await t.app();

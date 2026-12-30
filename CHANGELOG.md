@@ -2,6 +2,10 @@
 
 All notable changes to the npm package and the Chrome extension. Both share one version number. The Chrome Web Store may lag behind npm because of its review.
 
+## 2.0.11 (2026-12-30)
+
+- The on-screen keyboard has an emoji panel, including flags, families and skin tones that take several characters each.
+
 ## 2.0.10 (2026-12-30)
 
 - The system language list now has all 79 languages Telegram is translated into, up from 18. Languages with several regions get a region choice, for example `en-GB`.

@@ -12,6 +12,8 @@
 - **Screenshots:** `store/images/en/*.png`, для русского языка `store/images/ru/*.png`
 - **Small promo tile:** `store/images/promo-440x280.png`
 
+Марки и модели телефонов в описании не перечислять: 2026-12-30 магазин отклонил 2.0.10 за такую строку (Keyword Spam, Yellow Argon).
+
 ### Description, English
 
 ```
@@ -25,7 +27,7 @@ WHAT YOU GET
 • Valid initData signed with your bot token, for every way an app can be launched
 • Awkward cases on demand: denied permissions, failed payments, old versions, expired or broken initData
 • A console inside the app with logs, protocol events, completion and short docs
-• iPhone, Pixel, Galaxy and Poco with frames, plus Telegram Desktop and Telegram Web
+• Popular phones with their frames, plus the desktop and web clients
 • Rotation, themes, phone fonts, a working on-screen keyboard and all 79 languages of Telegram
 • Optional connection to your real bot
 
@@ -50,7 +52,7 @@ Not affiliated with or endorsed by Telegram.
 • Верный initData с подписью токеном вашего бота для каждого способа запуска
 • Неудобные случаи: отказ в доступе, неудачная оплата, старая версия, просроченный или испорченный initData
 • Консоль внутри приложения: логи, события протокола, подсказки и краткая справка
-• iPhone, Pixel, Galaxy и Poco с корпусами, Telegram Desktop и Telegram Web
+• Популярные телефоны с корпусами, а также настольный и веб-клиент
 • Поворот, темы, шрифты телефона, рабочая экранная клавиатура и все 79 языков Telegram
 • Связь с вашим настоящим ботом, по желанию
 

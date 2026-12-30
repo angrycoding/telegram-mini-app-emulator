@@ -71,6 +71,13 @@
 	.go { border-radius: 24px; background: #0b57d0; }
 	.on { background: #0b57d0; color: #fff; }
 }
+.keyboard .emoji { position: relative; flex: 4; display: block; overflow-y: auto; scrollbar-width: none; touch-action: pan-y;
+	section { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); }
+	h4 { grid-column: 1 / -1; margin: 4px 6px 2px; font-size: 12px; font-weight: 600; opacity: .6; }
+	button { height: 40px; background: none; box-shadow: none; font-size: 27px; line-height: 1; touch-action: pan-y; }
+	button:active { background: var(--special); }
+}
+.keyboard .emojiBar button:not(.special) { background: none; box-shadow: none; font-size: 18px; }
 @keyframes slide { from { transform: translateY(100%); } }
 
 .floating { position: absolute; z-index: 2; height: 46px; display: flex; justify-content: space-between; align-items: center; pointer-events: none;

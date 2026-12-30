@@ -1,5 +1,6 @@
 import { CSSProperties, PointerEvent, useEffect, useRef, useState } from "react";
 import clsx from "clsx";
+import Emoji from "./Emoji";
 import { host } from "./host";
 import { RU, tr } from "./i18n";
 import styles from "./device.module.scss";
@@ -55,6 +56,7 @@ const Keyboard = () => {
 	const [lang, setLang] = useState<Lang>((s.lang ? s.lang.startsWith("ru") : RU) ? "ru" : "en");
 	/** 0: буквы, 1 и 2: страницы символов */
 	const [page, setPage] = useState(0);
+	const [emoji, setEmoji] = useState(false);
 	const [shift, setShift] = useState<"" | "once" | "lock">("");
 	const lastShift = useRef(0);
 	const android = s.platform === "android";
@@ -63,7 +65,7 @@ const Keyboard = () => {
 
 	// Заглавная в начале предложения, как на телефоне
 	useEffect(() => { setShift(v => v === "lock" ? v : field?.caps ? "once" : ""); }, [field]);
-	useEffect(() => { setPage(0); if (latin) setLang("en"); }, [mode]);
+	useEffect(() => { setPage(0); setEmoji(false); if (latin) setLang("en"); }, [mode]);
 
 	const type = (text: string) => { host.softKey(text); if (shift === "once") setShift(""); };
 	const char = (c: string) => {
@@ -77,6 +79,7 @@ const Keyboard = () => {
 		className={clsx(styles.special, hint && hint !== "enter" && styles.go, android && styles.go)} onPress={() => host.softKey("Enter")} />;
 	const hide = <Key name={tr("Скрыть клавиатуру")} label="⌄" className={special} onPress={() => host.hideKeyboard()} />;
 
+	const abc = lang === "ru" ? "АБВ" : "ABC";
 	const digits = ["numeric", "decimal", "tel"].includes(mode);
 	const rows = page ? SYMBOLS[page - 1] : LETTERS[lang];
 	const style: CSSProperties = { height: l.keyboard, paddingBottom: l.system.bottom + 4, paddingLeft: l.system.left + 3, paddingRight: l.system.right + 3 };
@@ -87,7 +90,7 @@ const Keyboard = () => {
 			{digits ? <>
 				{["123", "456", "789"].map(row => <div key={row}>{[...row].map(char)}</div>)}
 				<div>{mode === "numeric" ? hide : char(mode === "tel" ? "+" : lang === "ru" ? "," : ".")}{char("0")}{erase}{mode !== "numeric" && hide}{android && enter}</div>
-			</> : <>
+			</> : emoji ? <Emoji back={<Key name={abc} wide={1.4} className={special} onPress={() => setEmoji(false)} />} erase={erase} /> : <>
 				<div>{[...rows[0]].map(char)}</div>
 				<div className={!page && lang === "en" ? styles.inset : undefined}>{[...rows[1]].map(char)}</div>
 				<div>
@@ -100,10 +103,11 @@ const Keyboard = () => {
 					{[...rows[2]].map(char)}{erase}
 				</div>
 				<div>
-					<Key name={page ? (lang === "ru" ? "АБВ" : "ABC") : android ? "?123" : "123"} wide={1.4} className={special} onPress={() => setPage(page ? 0 : 1)} />
+					<Key name={page ? abc : android ? "?123" : "123"} wide={1.4} className={special} onPress={() => setPage(page ? 0 : 1)} />
 					<Key name={tr("Раскладка")} label="🌐" className={special} onPress={() => { setLang(lang === "ru" ? "en" : "ru"); setPage(0); }} />
+					{!latin && <Key name={tr("Эмодзи")} label="😊" className={special} onPress={() => setEmoji(true)} />}
 					{latin && char(mode === "email" ? "@" : "/")}
-					<Key name={tr("Пробел")} label={SPACE[lang]} wide={latin ? 3 : 4.5} onPress={() => type(" ")} />
+					<Key name={tr("Пробел")} label={SPACE[lang]} wide={latin ? 3 : 3.5} onPress={() => type(" ")} />
 					{latin && char(".")}
 					{hide}{enter}
 				</div>
