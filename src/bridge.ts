@@ -342,7 +342,7 @@ import { phoneScrollbars } from "./scrollbars";
 		if ("run" in message) run(message.run, message.code);
 		else if ("complete" in message) complete(message.complete, message.path, message.prefix);
 		else if ("serverless" in message) calls.get(message.serverless)?.(message);
-		else if ("conditions" in message) conditions.apply(message.conditions);
+		else if ("conditions" in message) { conditions.apply(message.conditions); tell({ applied: message.ack }); }
 		else if ("key" in message) softKey(message.key, message.android);
 		else editable(document.activeElement)?.blur();
 	};

@@ -249,6 +249,8 @@ class Host {
 	private linkKey = "";
 	private linkAbort = new AbortController();
 
+	private networkReady: Promise<unknown> = Promise.resolve();
+	private acks = new Map<number, () => void>();
 	private version = 0;
 	private seq = 1;
 	private listeners = new Set<() => void>();
@@ -565,31 +567,42 @@ class Host {
 		this.setMinimized(true);
 	}
 
-	setMinimized(minimized: boolean, sleep = this.settings.sleepMinimized) {
+	/** Обещание выполнится, когда приложение получит событие и заснёт или проснётся */
+	async setMinimized(minimized: boolean, sleep = this.settings.sleepMinimized) {
 		if (this.rt.minimized === minimized) return;
 		if (this.rt.asleep) {
 			this.rt.asleep = false;
-			this.sendConditions();
+			void this.sendConditions();
 		}
 		this.set({ minimized });
 		if (versionAtLeast(this.settings.version, "8.0")) this.emit("visibility_changed", { is_visible: !minimized });
 		// Засыпает после события: приложение успевает сохранить данные
-		if (minimized && sleep) {
-			this.set({ asleep: true });
-			this.sendConditions();
+		if (minimized && sleep) this.set({ asleep: true });
+		await this.sendConditions();
+	}
+
+	/** Обещание выполнится, когда новая сеть начнёт действовать внутри приложения */
+	setNetwork(network: Network) {
+		if (this.network !== network) {
+			this.network = network;
+			this.networkReady = Promise.all([this.sendConditions(), applyOffline(network === "offline")]);
+			this.note("network", network);
+			this.changed();
 		}
+		return this.networkReady;
 	}
 
-	async setNetwork(network: Network) {
-		if (this.network === network) return;
-		this.network = network;
-		this.sendConditions();
-		this.note("network", network);
-		this.changed();
-		await applyOffline(network === "offline");
+	private async sendConditions() {
+		if (!this.rt.open || this.rt.bridge !== process.env.BRIDGE_BUILD) return;
+		const ack = this.seq++;
+		await new Promise<void>(done => {
+			this.acks.set(ack, done);
+			// Страница могла закрыться или зависнуть
+			setTimeout(done, 2000);
+			this.toApp({ conditions: { network: this.network, asleep: this.rt.asleep }, ack });
+		});
+		this.acks.delete(ack);
 	}
-
-	private sendConditions() { this.toApp({ conditions: { network: this.network, asleep: this.rt.asleep } }); }
 
 	setInsets(insets: Host["insets"]) {
 		this.insets = { ...this.insets, ...insets };
@@ -769,13 +782,14 @@ class Host {
 		if ("hello" in m) {
 			this.set({ bridge: m.hello });
 			// Приложение перезагрузило страницу само, а сеть за это время могла измениться
-			if (!this.stale) this.sendConditions();
+			void this.sendConditions();
 		}
 		else if ("log" in m) this.print("log", m.log, m.args);
 		else if ("started" in m) { clearTimeout(this.silent.get(m.started)); this.silent.delete(m.started); }
 		else if ("result" in m) this.print("res", m.ok ? "log" : "error", [m.value]);
 		else if ("names" in m) this.waiting.get(m.names)?.(m.list);
 		else if ("emit" in m) this.emit(m.emit, m.data);
+		else if ("applied" in m) this.acks.get(m.applied)?.();
 		else if ("tap" in m) this.rt.lastTap = Date.now();
 		else if ("serverless" in m) this.serverless(m.serverless, m.name, m.input);
 		else if ("serverlessMissing" in m) this.note("serverless", tr("Сайт не ответил на /api/{0}. Ответ можно задать на вкладке «Данные».", m.serverlessMissing), true);

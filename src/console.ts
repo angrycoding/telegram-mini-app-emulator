@@ -16,6 +16,7 @@ export interface Field { mode: string; enter: string; caps: boolean }
 
 /** Мост → эмулятор */
 export type FromApp =
+	| { applied: number }
 	| { hello?: string }
 	| { log: Level; args: Value[] }
 	| { started: number }
@@ -29,4 +30,4 @@ export type FromApp =
 	| { serverless: number; name: string; input: unknown }
 	| { serverlessMissing: string };
 /** Эмулятор → мост */
-export type ToApp = { conditions: Conditions } | { run: number; code: string } | { complete: number; path: string; prefix: string } | { key: string; android: boolean } | { blur: true } | { serverless: number; status?: number; body?: string };
+export type ToApp = { conditions: Conditions; ack: number } | { run: number; code: string } | { complete: number; path: string; prefix: string } | { key: string; android: boolean } | { blur: true } | { serverless: number; status?: number; body?: string };

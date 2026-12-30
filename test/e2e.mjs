@@ -1138,7 +1138,9 @@ const tests = {
 	},
 	async "плохая сеть"() {
 		const t = await open("network"), f = await t.app();
-		const internet = t.page.getByRole("combobox", { name: "Интернет" });
+		const select = t.page.getByRole("combobox", { name: "Интернет" });
+		// Повторный вызов с той же сетью ждёт, пока она начнёт действовать
+		const internet = { async selectOption(v) { await select.selectOption(v); await t.page.evaluate(x => window.telegramEmulator.host.setNetwork(x), v); } };
 		await t.page.getByRole("tab", { name: "Устройство" }).click();
 		await f.evaluate(() => {
 			window.log = [];

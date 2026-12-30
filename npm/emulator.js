@@ -99,8 +99,9 @@ export const openApp = async (page, home, url, options = {}, timeout = 15_000) =
 	try {
 		await page.waitForFunction(() => window.telegramEmulator.host.rt.connected, undefined, { timeout });
 	} catch {
+		const errors = await page.evaluate(() => window.telegramEmulator.host.log.filter(e => e.level === "error").map(e => e.args?.map(a => a.v).join(" ")).filter(Boolean).slice(0, 3)).catch(() => []);
 		throw new SetupError(`${url} opened, but it never talked to Telegram. Check that the page loads the SDK before your code: `
-			+ `<script src="https://telegram.org/js/telegram-web-app.js"></script>`);
+			+ `<script src="https://telegram.org/js/telegram-web-app.js"></script>${errors.length ? `\nErrors on the page:\n  ${errors.join("\n  ")}` : ""}`);
 	}
 };
 

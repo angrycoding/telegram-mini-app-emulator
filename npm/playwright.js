@@ -58,7 +58,7 @@ class Telegram {
 		await this.#host(value => {
 			const { host } = window.telegramEmulator;
 			if (!host.rt.open) throw new Error("There is nothing to minimize: call telegram.open() first.");
-			host.setMinimized(true, value);
+			return host.setMinimized(true, value);
 		}, sleep);
 	}
 
@@ -78,15 +78,18 @@ class Telegram {
 		await target.hover({ position });
 		const box = await target.boundingBox(), { mouse } = this.page;
 		const x = box.x + (position?.x ?? box.width / 2), y = box.y + (position?.y ?? box.height / 2);
-		const steps = flick ? 4 : 20;
+		const steps = flick ? 4 : 20, moves = [];
 		await mouse.down();
 		for (let i = 1; i <= steps; i++) {
-			await mouse.move(x + dx * distance * i / steps, y + dy * distance * i / steps);
-			await this.page.waitForTimeout(flick ? 8 : 16);
+			// Не ждём ответа браузера: на медленной машине резкий смах стал бы медленным
+			moves.push(mouse.move(x + dx * distance * i / steps, y + dy * distance * i / steps));
+			await new Promise(done => setTimeout(done, flick ? 10 : 16));
+			if (!flick) await moves.at(-1);
 		}
 		// Палец замер: скорость нулевая, и приложение не примет это за смах
 		if (!flick) await this.page.waitForTimeout(150);
-		await mouse.up();
+		moves.push(mouse.up());
+		await Promise.all(moves);
 	}
 
 	async screenshot(options) { return capture(this.page, options); }

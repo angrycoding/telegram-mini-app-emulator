@@ -221,6 +221,8 @@ const series = async dir => {
 	const got = [];
 	const server = http.createServer((req, res) => {
 		if (req.url.startsWith("/got")) { got.push(decodeURIComponent(req.url.slice(5))); return res.end(); }
+		if (req.url.includes("sdk-is-missing")) return res.writeHead(404).end();
+		if (req.url === "/broken") return res.setHeader("content-type", "text/html").end('<!doctype html><script src="/sdk-is-missing.js"></script>');
 		res.setHeader("content-type", "text/html").setHeader("set-cookie", "seen=1").end(`<!doctype html><script src="https://telegram.org/js/telegram-web-app.js"></script><h1 id="h"></h1><script>
 			const was = [localStorage.saved, sessionStorage.saved, "${req.headers.cookie ?? ""}"].filter(Boolean).join();
 			localStorage.saved = sessionStorage.saved = h.textContent = navigator.language;
@@ -230,7 +232,11 @@ const series = async dir => {
 	await new Promise(done => server.listen(0, done));
 	const command = `npx telegram-mini-app-emulator --target http://localhost:${server.address().port}`;
 	try {
-		await shell(dir, `${command} --language ru,de --device pixel8,iphonese --theme dark --screenshot shots`);
+		await Promise.all([
+			shell(dir, `${command} --language ru,de --device pixel8,iphonese --theme dark --screenshot shots`),
+			// SDK не загрузился: ошибка называет адрес
+			assert.rejects(shell(dir, `${command}/broken --screenshot broken.png`), /never talked to Telegram[\s\S]*Errors on the page[\s\S]*sdk-is-missing\.js/),
+		]);
 		assert.deepEqual(readdirSync(path.join(dir, "shots")).sort(), ["iphonese-de-dark.png", "iphonese-ru-dark.png", "pixel8-de-dark.png", "pixel8-ru-dark.png"]);
 		assert.deepEqual(got, ["ru android dark clean", "de android dark clean", "ru ios dark clean", "de ios dark clean"]);
 		await assert.rejects(shell(dir, `${command} --language ru,de`), /Add --screenshot/);
