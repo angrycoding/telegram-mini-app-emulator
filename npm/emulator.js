@@ -69,7 +69,7 @@ export const openApp = async (page, home, url, options = {}, timeout = 15_000) =
 	await reach(url);
 	if (!page.url().startsWith(home)) await page.goto(home);
 	await page.evaluate(async ({ url, options, names }) => {
-		const { host, devices } = window.telegramEmulator;
+		const { host, devices, telegramLang } = window.telegramEmulator;
 		if (options.device && !Object.hasOwn(devices, options.device)) throw new Error(`Unknown device "${options.device}". Use one of: ${Object.keys(devices).join(", ")}`);
 		const key = `settings:${new URL(url).origin}`;
 		const saved = (await chrome.storage.local.get(key))[key];
@@ -79,7 +79,9 @@ export const openApp = async (page, home, url, options = {}, timeout = 15_000) =
 		if (options.mode) patch.startMode = options.mode;
 		if (options.theme) Object.assign(patch, { autoScheme: false, scheme: options.theme });
 		if (options.startParam !== undefined) Object.assign(patch, { startParam: options.startParam, launchMode: "direct" });
-		if (options.user) patch.user = { ...host.settings.user, ...saved?.user, ...options.user };
+		// As in the panel, the phone's language is also the user's, unless the caller names another
+		const spoken = options.language !== undefined && { language_code: telegramLang(options.language) };
+		if (spoken || options.user) patch.user = { ...host.settings.user, ...saved?.user, ...spoken, ...options.user };
 		// The settings of the app that is open now are written with a delay and must not come after ours
 		host.flush();
 		await chrome.storage.local.set({ [key]: patch });

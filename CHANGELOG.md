@@ -2,6 +2,10 @@
 
 All notable changes to the npm package and the Chrome extension. Both share one version number. The Chrome Web Store may lag behind npm because of its review.
 
+## 2.0.12 (2026-12-30)
+
+- Fixed: `--language` and the `language` option of `telegram.open()` changed only the phone's language, and `language_code` of the user stayed `en`. Now both change, as in the panel. To keep them different in a test, pass `user: { language_code }`.
+
 ## 2.0.11 (2026-12-30)
 
 - The on-screen keyboard has an emoji panel, including flags, families and skin tones that take several characters each.

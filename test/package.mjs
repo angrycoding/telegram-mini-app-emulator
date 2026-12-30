@@ -78,6 +78,26 @@ test('botName is shown in the header', async ({ telegram }) => {
 });
 `;
 
+/** Язык телефона меняет и language_code, как в панели. Явно заданный language_code важнее */
+const LANGUAGE = `import { expect, test } from 'telegram-mini-app-emulator/playwright';
+
+test('language changes language_code too', async ({ telegram }) => {
+	const open = async (options: Parameters<typeof telegram.open>[1]) => {
+		const app = await telegram.open('/', options);
+		return app.locator('body').evaluate(() => {
+			const { user } = (window as any).Telegram.WebApp.initDataUnsafe;
+			return [navigator.language, user.language_code, user.first_name];
+		});
+	};
+	const [, , name] = await open({});
+	expect(await open({})).toEqual(['en-US', 'en', name]);
+	expect(await open({ language: 'ru-RU' })).toEqual(['ru-RU', 'ru', name]);
+	expect(await open({ language: 'pt-PT', user: { first_name: 'Rui' } })).toEqual(['pt-PT', 'pt-pt', 'Rui']);
+	expect(await open({ language: 'de-DE', user: { language_code: 'uk' } })).toEqual(['de-DE', 'uk', 'Rui']);
+	expect(await open({ language: 'en-GB' })).toEqual(['en-GB', 'en', 'Rui']);
+});
+`;
+
 /** Чужое приложение и тест, скопированный из README */
 const example = async () => {
 	const dir = folder("example"), port = 20000 + process.pid % 20000;
@@ -90,6 +110,7 @@ const example = async () => {
 	writeFileSync(path.join(dir, "tests/telegram.spec.ts"), spec);
 	writeFileSync(path.join(dir, "tests/rotation.spec.ts"), ROTATION);
 	writeFileSync(path.join(dir, "tests/bot-name.spec.ts"), BOT_NAME);
+	writeFileSync(path.join(dir, "tests/language.spec.ts"), LANGUAGE);
 	await shell(dir, "npm install -D telegram-mini-app-emulator @playwright/test && npx playwright install chromium");
 	console.log(await shell(dir, "npx playwright test"));
 	const app = spawn(process.execPath, ["serve.js"], { cwd: dir });

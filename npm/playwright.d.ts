@@ -16,7 +16,7 @@ export interface OpenOptions {
 	device?: DeviceName;
 	/** Default: the color scheme of the browser */
 	theme?: "light" | "dark";
-	/** System language, for example "de-DE". Default: en-US */
+	/** System language, for example "de-DE". Also sets user.language_code ("de"), unless you pass it in user. Default: en-US */
 	language?: string;
 	/** Mini Apps version, for example "7.0", to test an older Telegram */
 	version?: string;

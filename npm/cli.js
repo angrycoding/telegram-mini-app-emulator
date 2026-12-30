@@ -18,7 +18,7 @@ Options
   --device <name>      iphone16pro, iphone14, iphonese, pixel8, galaxya34, pocox3pro,
                        galaxys8, tdesktop, macos, weba, webk
   --theme <name>       light or dark
-  --language <code>    System language, for example de-DE
+  --language <code>    Language of the phone and the user, for example de-DE
   --start-param <text> Open as a direct link with ?startapp=<text>
   --screenshot <file>  Save a picture of the app and exit. Works without a display
   --fresh              Start without the saved settings and storage
