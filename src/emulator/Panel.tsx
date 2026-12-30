@@ -6,9 +6,10 @@ import { CheckBox, Field, Num, Select, set, Text } from "./controls";
 import BotTab from "./BotTab";
 import ConsoleTab from "./ConsoleTab";
 import InitDataTab from "./InitDataTab";
+import { COMMON_OPTIONS, formats, localeOf, OTHER_OPTIONS, regionOptions, telegramLang } from "./languages";
 import { hasStartParam, LAUNCH_MODES, LaunchMode } from "./launch";
 import styles from "./index.module.scss";
-import { RU, tr } from "./i18n";
+import { tr } from "./i18n";
 
 const LaunchTab = () => {
 	const s = host.settings, u = s.user;
@@ -49,18 +50,32 @@ const LaunchTab = () => {
 	</>;
 };
 
-const LANGS = ["ru-RU", "en-US", "uk-UA", "de-DE", "es-ES", "fr-FR", "it-IT", "pt-BR", "tr-TR", "ar-EG", "fa-IR", "uz-UZ", "kk-KZ", "id-ID", "hi-IN", "zh-CN", "ja-JP", "ko-KR"];
-const langNames = new Intl.DisplayNames(RU ? "ru" : "en", { type: "language" });
-/** Коды языка в Telegram: без региона, кроме особых случаев */
-const telegramLang = (lang: string) => ({ "": RU ? "ru" : "en", "pt-BR": "pt-br", "zh-CN": "zh-hans" })[lang] ?? lang.split("-")[0];
+const Language = () => {
+	const { lang, user } = host.settings;
+	const choose = (lang: string) => set({ lang, user: { ...user, language_code: telegramLang(lang) } });
+	const current = lang && localeOf(telegramLang(lang)), regions = lang ? regionOptions(lang) : [];
+	const listed = [...COMMON_OPTIONS, ...OTHER_OPTIONS].some(([l]) => l === current);
+	const options = (list: [string, string][]) => list.map(([value, name]) => <option key={value} value={value}>{name}</option>);
+	return <>
+		<Field label={tr("Язык системы")}>
+			<select value={current} onChange={e => choose(e.target.value)}>
+				<option value="">{tr("как в Chrome")}</option>
+				{!listed && current && <option value={current}>{current}</option>}
+				<optgroup label={tr("Частые")}>{options(COMMON_OPTIONS)}</optgroup>
+				<optgroup label={tr("Остальные языки Telegram")}>{options(OTHER_OPTIONS)}</optgroup>
+			</select>
+		</Field>
+		{regions.length > 1 && <Select label={tr("Регион")} value={lang} options={regions} onChange={choose} />}
+		{!formats(lang) && <p className={styles.hint}>{tr("Chrome не умеет писать даты и числа на этом языке. Код языка приложение получит правильный.")}</p>}
+	</>;
+};
 
 const DeviceTab = () => {
 	const { settings: s, rt, layout: l } = host;
 	const yes = (v: boolean) => v ? tr("да") : tr("нет");
 	return <>
 		<Select label={tr("Устройство")} value={s.device} options={Object.entries(DEVICES).map(([k, d]) => [k, d.name])} onChange={device => set({ device })} />
-		<Select label={tr("Язык системы")} value={s.lang} options={[["", tr("как в Chrome")], ...LANGS.map(l => [l, `${langNames.of(l.split("-")[0])} (${l})`] as [string, string])]}
-			onChange={lang => set({ lang, user: { ...s.user, language_code: telegramLang(lang) } })} />
+		<Language />
 		{l.mobile && <CheckBox label={tr("Блокировка поворота, как в шторке телефона")} value={s.rotationLock} onChange={rotationLock => set({ rotationLock })} />}
 		{l.mobile && <CheckBox label={tr("Показывать клавиатуру при касании поля")} value={s.autoKeyboard} onChange={autoKeyboard => set({ autoKeyboard })} />}
 		<CheckBox label={tr("Рисовать корпус устройства")} value={s.frame} onChange={frame => set({ frame })} />

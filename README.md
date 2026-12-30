@@ -142,7 +142,7 @@ Yes, it is a Chrome extension inside. See [Chrome extension](#chrome-extension).
 - **Awkward cases on demand.** Denied permissions, failed payments, old Mini Apps versions, a new phone, a missing sensor.
 - **Real client rules.** For example, links open only after a tap, as in Telegram for Android and iOS.
 - **A console inside the app.** Runs JavaScript in the app's context, with logs, errors, protocol events, completion and short docs for Telegram methods.
-- **Devices.** iPhone, Pixel, Galaxy and Poco with their frames, plus Telegram Desktop, macOS, Web A and Web K. Rotation, rotation lock, system language, theme, and a working on-screen keyboard.
+- **Devices.** iPhone, Pixel, Galaxy and Poco with their frames, plus Telegram Desktop, macOS, Web A and Web K. Rotation, rotation lock, theme, any of the 79 languages Telegram is translated into, with regional formats where Chrome knows them, and a working on-screen keyboard.
 - **Phone fonts.** On Android, system fonts and pages without a font of their own use Roboto. On iPhone, system fonts use San Francisco on a Mac and the similar Inter elsewhere. Fonts your app loads itself are not touched.
 - **Easy to tell tabs apart.** The browser tab shows the same name as the app's header. Set it in the bot settings.
 - **Your real bot, if you want.** Call Bot API methods and deliver Mini App events to your bot's code.
@@ -168,6 +168,7 @@ The emulator covers the protocol between your app and Telegram: buttons, popups,
 - Real Telegram hides the Android navigation bar in fullscreen; the emulator always shows it.
 - The main button appears immediately when launched from the attachment menu, without waiting for the first tap.
 - `window.top` still points to the emulator, because the browser does not allow overriding it.
+- Chrome cannot format dates and numbers in some languages, for example Belarusian or Georgian. The language code is still correct.
 - Web Workers see Chrome's own language, not the emulated one.
 - If a site's CSP forbids `eval`, console commands do not run.
 - User-Agent and language headers are changed only for requests to sites the extension has access to.
@@ -248,6 +249,10 @@ yarn test:package
 ```
 
 Tests run the built extension in a real Chromium. Set `CHROMIUM_PATH` to use your own browser. The first run downloads the official SDK from telegram.org. `yarn test:package` packs the npm package and follows this README in empty folders.
+
+## Changelog
+
+See [what changed in each version](https://github.com/angrycoding/tg-miniapp-emulator/blob/master/CHANGELOG.md).
 
 ## Support the project
 

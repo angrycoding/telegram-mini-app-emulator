@@ -1,0 +1,54 @@
+# Changelog
+
+All notable changes to the npm package and the Chrome extension. Both share one version number. The Chrome Web Store may lag behind npm because of its review.
+
+## 2.0.10 (2026-12-30)
+
+- The system language list now has all 79 languages Telegram is translated into, up from 18. Languages with several regions get a region choice, for example `en-GB`.
+- This changelog is included in the npm package.
+
+## 2.0.9 (2026-12-30)
+
+- The browser tab shows the name from the app's header, so several open apps are easy to tell apart.
+- Fixed a thin light line above the header on Android when the phone is scaled down to fit the window.
+
+## 2.0.8 (2026-12-30)
+
+- Phone fonts. Android uses Roboto, also for pages that set no font. iPhone uses San Francisco on a Mac and the similar Inter elsewhere. Fonts your app loads itself are not touched.
+- Text width may change in your screenshots, so visual tests may need new reference images.
+
+## 2.0.7 (2026-12-30)
+
+Not published on npm: these changes are part of 2.0.8.
+
+- On iPhone the header shows the "mini app" caption under the name, and both are centered, as in Telegram for iOS.
+
+## 2.0.6 (2026-12-30)
+
+- The status bar is colored as in Telegram: the header color on Android, black on iPhone when the app is expanded.
+- The chat behind the app is dimmed, and an expanded app on Android has no rounded corners.
+
+## 2.0.5 (2026-12-30)
+
+- New `botName` option for `telegram.open()` sets the name in the header.
+
+## 2.0.4 (2026-12-30)
+
+- With a bot token set, the header shows the bot's name in the user's language.
+- Header buttons are drawn as icons and look closer to the real ones.
+
+## 2.0.3 (2026-12-30)
+
+- Fixed `setLandscape()` in the Playwright helper: it now respects `lockOrientation()`, like a real phone.
+
+## 2.0.2 (2026-12-29)
+
+- Scrollbars look like on a phone: they lie over the page, take no width and show only while scrolling.
+
+## 2.0.1 (2026-12-29)
+
+- Fixed Telegram buttons missing a press while the on-screen keyboard is open.
+
+## 2.0.0 (2026-12-29)
+
+- First public release: the Chrome extension, the `npx telegram-mini-app-emulator` command and the Playwright helper.

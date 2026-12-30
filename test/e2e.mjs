@@ -1086,6 +1086,37 @@ const tests = {
 		assert.equal(seen["/lang"].lang, "de-DE,de;q=0.9");
 		return t;
 	},
+	async "языки Telegram и регионы"() {
+		const t = await open("languages");
+		await t.app();
+		await t.page.getByRole("tab", { name: "Устройство" }).click();
+		const lang = t.page.getByRole("combobox", { name: "Язык системы" }), region = t.page.getByRole("combobox", { name: "Регион" }), hint = t.page.getByText("Chrome не умеет писать даты");
+		const state = () => t.page.evaluate(() => { const s = window.telegramEmulator.host.settings; return [s.lang, s.user.language_code]; });
+		const values = select => select.locator("option").evaluateAll(all => all.map(o => o.value));
+		// 79 языков и «как в Chrome», без повторов
+		const all = await values(lang);
+		assert.equal(all.length, 80); assert.equal(new Set(all).size, 80);
+		assert.ok((await lang.locator("option").allTextContents()).every(name => /^[а-яё]/i.test(name)), "у всех языков есть русское название");
+		assert.equal(await region.count(), 0);
+		const cases = [["pt-BR", "pt-br", 0, 0], ["pt-PT", "pt-pt", 1, 0], ["zh-CN", "zh-hans", 1, 0], ["zh-TW", "zh-hant", 1, 0], ["pl-PL", "pl", 0, 0], ["be-BY", "be", 0, 1], ["en-US", "en", 1, 0]];
+		for (const [value, code, regions, warns] of cases) {
+			await lang.selectOption(value);
+			assert.deepEqual([...await state(), await region.count(), await hint.count()], [value, code, regions, warns]);
+		}
+		await region.selectOption("en-GB");
+		assert.deepEqual(await state(), ["en-GB", "en"]); assert.equal(await lang.inputValue(), "en-US", "язык остался английским");
+		await lang.selectOption("zh-TW"); assert.deepEqual((await values(region)).sort(), ["zh-HK", "zh-MO", "zh-TW"]);
+		await region.selectOption("zh-HK"); assert.deepEqual(await state(), ["zh-HK", "zh-hant"]);
+		await region.selectOption("zh-TW"); await lang.selectOption("en-US"); await region.selectOption("en-GB");
+		await t.page.getByRole("button", { name: "Перезапустить: настройки изменены" }).click();
+		await t.page.getByRole("button", { name: "Перезапустить", exact: true }).waitFor();
+		await t.page.waitForTimeout(300);
+		assert.deepEqual(await (await t.app()).evaluate(() => [navigator.language, new Date(0).toLocaleDateString(undefined, { timeZone: "UTC" })]), ["en-GB", "01/01/1970"]);
+		// Кривой код из теста панель не роняет
+		await t.page.evaluate(() => window.telegramEmulator.host.setSettings({ lang: "en_US" }));
+		await t.page.waitForTimeout(100); assert.equal(await lang.inputValue(), "en_US");
+		return t;
+	},
 	async "экранная клавиатура"() {
 		const t = await open("keyboard");
 		const f = await t.app();

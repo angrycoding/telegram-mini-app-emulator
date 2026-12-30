@@ -1,6 +1,6 @@
 {
 	"name": "telegram-mini-app-emulator",
-	"version": "2.0.9",
+	"version": "2.0.10",
 	"description": "Unofficial Telegram Mini App emulator. Test Telegram Mini Apps locally, without a phone, ngrok or a bot. Works with Playwright.",
 	"keywords": [
 		"telegram",
@@ -45,6 +45,7 @@
 		"skills",
 		"llms.txt",
 		"PRIVACY.md",
+		"CHANGELOG.md",
 		"demo/src",
 		"demo/tests",
 		"demo/index.html",
@@ -62,6 +63,7 @@
 		"typecheck": "tsc -p .",
 		"test": "node test/run.mjs",
 		"test:package": "node test/package.mjs",
+		"check:languages": "node test/languages.mjs",
 		"prepack": "npm run build"
 	},
 	"engines": {
