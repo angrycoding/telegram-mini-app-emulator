@@ -87,6 +87,7 @@ export const EN = {
 	"Свернуть": "Minimize",
 	"Назад": "Back",
 	"Закрыть": "Close",
+	"мини-приложение": "mini app",
 	"Введите адрес приложения сверху": "Enter the app address above",
 	"Развернуть приложение": "Restore app",
 	"Открыть {0}": "Open {0}",

@@ -448,6 +448,24 @@ const tests = {
 		}
 		return t;
 	},
+	async "подпись под именем бота только на iPhone"() {
+		let t;
+		for (const [device, platform, count] of [["pixel8", "android", 0], ["iphone16pro", "ios", 1]]) {
+			t = await open(`subtitle-${platform}`, "/", { device, platform, scheme: "light", autoScheme: false, botName: "Очень длинное имя бота, которое никак не помещается в одну строку" });
+			const f = await t.app(), dev = t.page.getByTestId("device"), sub = dev.getByText("мини-приложение", { exact: true }), name = dev.locator("b").first();
+			await f.waitForFunction(() => window.Telegram?.WebApp);
+			assert.equal(await sub.count(), count, platform);
+			assert.ok(await name.evaluate(e => e.scrollWidth > e.clientWidth && e.clientHeight < 30), "длинное имя обрезано в одну строку");
+			assert.ok(await dev.getByRole("button", { name: "Меню" }).evaluate(e => e.offsetWidth === 40), "кнопка не сжалась");
+			if (!count) { await t.page.close(); continue; }
+			const css = () => sub.evaluate(e => getComputedStyle(e).color);
+			assert.equal(await css(), "rgb(142, 142, 147)");
+			await f.evaluate(() => Telegram.WebApp.setHeaderColor("#000000"));
+			for (let i = 0; i < 40 && await css() !== "rgba(255, 255, 255, 0.6)"; i++) await t.page.waitForTimeout(50);
+			assert.equal(await css(), "rgba(255, 255, 255, 0.6)");
+		}
+		return t;
+	},
 	async "навигация Android: полоска и три кнопки"() {
 		const t = await open("navigation", "/", { device: "pixel8", platform: "android" });
 		const f = await t.app();

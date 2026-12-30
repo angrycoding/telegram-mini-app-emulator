@@ -34,11 +34,13 @@
 .dragging { transition: none; iframe { pointer-events: none; } }
 
 .header { height: 56px; display: flex; align-items: center; gap: 6px; touch-action: none; cursor: grab;
-	b { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	b, small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	button { flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 50%; cursor: pointer; }
 	button:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
 	button:active { background: color-mix(in srgb, currentColor 16%, transparent); }
 }
+.title { flex: 1; min-width: 0; }
+.centered { text-align: center; b { font-size: 17px; font-weight: 600; line-height: 21px; } small { font-size: 13px; line-height: 16px; } }
 .placeholder { position: absolute; top: 0; left: 0; right: 0; display: grid; place-items: center; }
 
 .bar { position: absolute; left: 0; right: 0; display: flex; gap: 8px; padding-top: 8px; z-index: 1; align-items: flex-start; }

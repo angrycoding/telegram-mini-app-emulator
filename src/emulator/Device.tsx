@@ -157,6 +157,8 @@ const Device = ({ scale, radius }: { scale: number; radius: number | string }) =
 	};
 
 	const header = color(rt.header, t.bg_color);
+	// Подпись под именем пишет сам Telegram для iOS (WebAppTitleView). На своём цвете шапки это цвет имени, но прозрачнее
+	const subtitle = rt.header.startsWith("#") ? onColor(header) + (isDark(header) ? "99" : "a3") : t.subtitle_text_color;
 	const background = color(rt.background, t.bg_color);
 	const splashColor = rt.splashBackground || t.bg_color;
 	const bar = color(rt.bottomBar, t.bottom_bar_bg_color);
@@ -197,7 +199,10 @@ const Device = ({ scale, radius }: { scale: number; radius: number | string }) =
 						<div className={styles.header} onMouseDown={keepFocus} style={{ background: header, color: onColor(header), paddingLeft: l.safe.left + 8, paddingRight: l.safe.right + 8 }}
 							onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
 							<button aria-label={backLabel} data-telegram={rt.backButton ? "back" : "close"} onClick={back}><Icon name={backIcon} /></button>
-							<b>{s.botName}</b>
+							<div className={clsx(styles.title, s.platform === "ios" && styles.centered)}>
+								<b>{s.botName}</b>
+								{s.platform === "ios" && <small style={{ color: subtitle }}>{tr("мини-приложение")}</small>}
+							</div>
 							<button aria-label={tr("Меню")} aria-haspopup="menu" onClick={() => setMenu(true)}><Icon name={dots} size={22} /></button>
 						</div>
 					)}
