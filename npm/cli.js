@@ -19,6 +19,7 @@ Options
                        galaxys8, tdesktop, macos, weba, webk
   --theme <name>       light or dark
   --language <code>    Language of the phone and the user, for example de-DE
+  --bot-name <text>    Name in the header, "Test Bot" by default
   --start-param <text> Open as a direct link with ?startapp=<text>
   --screenshot <file>  Save a picture of the app and exit. Works without a display
   --fresh              Start without the saved settings and storage
@@ -64,7 +65,7 @@ const main = async () => {
 		parsed = parseArgs({
 			allowPositionals: true,
 			options: {
-				target: { type: "string" }, device: { type: "string" }, theme: { type: "string" }, language: { type: "string" }, "start-param": { type: "string" },
+				target: { type: "string" }, device: { type: "string" }, theme: { type: "string" }, language: { type: "string" }, "start-param": { type: "string" }, "bot-name": { type: "string" },
 				screenshot: { type: "string" }, fresh: { type: "boolean" }, version: { type: "boolean", short: "v" }, help: { type: "boolean", short: "h" },
 			},
 		});
@@ -106,8 +107,11 @@ const main = async () => {
 		const { context, home } = session;
 		const page = context.pages()[0] ?? await context.newPage();
 		const closed = new Promise(done => context.once("close", done));
-		await openApp(page, home, target.href, { device: values.device, theme: values.theme, language: values.language, startParam: values["start-param"] });
+		await openApp(page, home, target.href, { device: values.device, theme: values.theme, language: values.language, startParam: values["start-param"], botName: values["bot-name"] });
 		if (values.screenshot) {
+			// Telegram covers the app until it calls ready() or finishes loading
+			await page.getByTestId("splash").waitFor({ state: "detached", timeout: 20_000 })
+				.catch(() => console.error("The app is still loading after 20 seconds, so the picture shows the loading screen. Does it call Telegram.WebApp.ready()?"));
 			await page.waitForTimeout(1000);
 			await page.locator('[data-testid="device"]').screenshot({ path: values.screenshot });
 			return console.log(`Saved ${path.resolve(values.screenshot)}`);

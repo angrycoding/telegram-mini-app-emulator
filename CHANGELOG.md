@@ -4,6 +4,8 @@ All notable changes to the npm package and the Chrome extension. Both share one 
 
 ## 2.0.12 (2026-12-30)
 
+- New `--bot-name` option of the command: the name in the header, for example for screenshots.
+- Fixed: `--screenshot` could catch the loading screen of a slow app. Now it waits until the app is shown, up to 20 seconds.
 - Fixed: `--language` and the `language` option of `telegram.open()` changed only the phone's language, and `language_code` of the user stayed `en`. Now both change, as in the panel. To keep them different in a test, pass `user: { language_code }`.
 
 ## 2.0.11 (2026-12-30)

@@ -37,7 +37,7 @@ No display, for example on a server or in an AI agent's sandbox? Take a picture 
 npx telegram-mini-app-emulator --target http://localhost:5173 --screenshot app.png
 ```
 
-Run it with `--help` to see the options for the device, theme, language and start parameter.
+Run it with `--help` to see the options for the device, theme, language, bot name and start parameter.
 
 ## Test with Playwright
 
@@ -203,7 +203,7 @@ The `npx` command and the Playwright helper use a separate browser of their own,
 
 Use a test bot and enter its token on the **Bot** tab. Calls are real: `sendMessage` sends a message in Telegram.
 
-The header then shows the bot's name in the user's language, as set with [`setMyName`](https://core.telegram.org/bots/api#setmyname). Without a token, type any name on the same tab, or pass `botName` in a test.
+The header then shows the bot's name in the user's language, as set with [`setMyName`](https://core.telegram.org/bots/api#setmyname). Without a token, type any name on the same tab, pass `botName` in a test, or add `--bot-name "My App"` to the command.
 
 `sendData`, contacts, write access, chat selection and text messages can also reach your bot's code as regular updates:
 

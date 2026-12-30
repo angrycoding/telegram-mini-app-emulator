@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { exec, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -98,6 +98,29 @@ test('language changes language_code too', async ({ telegram }) => {
 });
 `;
 
+/** Приложение грузится 5 секунд и не вызывает ready(): снимок ждёт, пока уйдёт заставка. Заодно имя в шапке */
+const slowScreenshot = async dir => {
+	const loaded = {};
+	const server = http.createServer((req, res) => {
+		const [, page, slow] = req.url.split("/");
+		if (slow) return setTimeout(() => { loaded[page] = Date.now(); res.end(); }, 5000);
+		res.setHeader("content-type", "text/html").end(`<!doctype html><script src="https://telegram.org/js/telegram-web-app.js"></script><h1>Slow</h1><img src="/${page}/slow">`);
+	});
+	await new Promise(done => server.listen(0, done));
+	const shoot = async (page, options = "") => {
+		await shell(dir, `npx telegram-mini-app-emulator --fresh --target http://localhost:${server.address().port}/${page} --screenshot ${page}.png ${options}`);
+		const file = path.join(dir, `${page}.png`);
+		assert.ok(loaded[page] && statSync(file).mtimeMs > loaded[page], "снимок сделан до конца загрузки");
+		return readFileSync(file);
+	};
+	try {
+		const [plain, named] = await Promise.all([shoot("plain"), shoot("named", '--bot-name "My Radio"')]);
+		assert.ok(!plain.equals(named), "имя бота видно на снимке");
+	} finally {
+		server.close(); server.closeAllConnections();
+	}
+};
+
 /** Чужое приложение и тест, скопированный из README */
 const example = async () => {
 	const dir = folder("example"), port = 20000 + process.pid % 20000;
@@ -118,6 +141,7 @@ const example = async () => {
 		await new Promise(done => setTimeout(done, 500));
 		await shell(dir, `npx telegram-mini-app-emulator --target http://localhost:${port} --screenshot app.png`);
 		assert.ok(existsSync(path.join(dir, "app.png")));
+		await slowScreenshot(dir);
 	} finally {
 		app.kill();
 	}

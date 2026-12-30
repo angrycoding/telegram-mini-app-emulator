@@ -26,7 +26,7 @@ Start the app's dev server first. Works without a display:
 npx telegram-mini-app-emulator --target http://localhost:5173 --screenshot app.png
 ```
 
-Options: `--device pixel8`, `--theme dark`, `--language de-DE`, `--start-param promo`. Without `--screenshot` it opens a window for the user and keeps running.
+Options: `--device pixel8`, `--theme dark`, `--language de-DE`, `--bot-name "My App"`, `--start-param promo`. Without `--screenshot` it opens a window for the user and keeps running.
 
 ## Test the app
 
@@ -59,7 +59,7 @@ Also available: `mainButton`, `secondaryButton`, `popup`, `openKeyboard(field)`,
 | "Nothing answers at…" | The dev server is not running or uses another port |
 | "it never talked to Telegram" | The page does not load the Telegram SDK |
 | "Chromium for Playwright is not installed" | `npx playwright install chromium`, on a clean Linux add `--with-deps` |
-| The header shows "Test Bot" | Pass the name: `telegram.open('/', { botName: 'My App' })`. Telegram takes it from the bot, not from `<title>` |
+| The header shows "Test Bot" | Pass the name: `telegram.open('/', { botName: 'My App' })` or `--bot-name "My App"`. Telegram takes it from the bot, not from `<title>` |
 | `setLandscape()` does not turn the app | The app called `lockOrientation()`. This is how a real phone behaves |
 | Backend rejects `initData` | Pass the token of a test bot: `telegram.open('/', { botToken })` |
 | The project mocks `window.Telegram` in development | Turn the mock off: it hides the emulator |
