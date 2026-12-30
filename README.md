@@ -144,6 +144,7 @@ Yes, it is a Chrome extension inside. See [Chrome extension](#chrome-extension).
 - **A console inside the app.** Runs JavaScript in the app's context, with logs, errors, protocol events, completion and short docs for Telegram methods.
 - **Devices.** iPhone, Pixel, Galaxy and Poco with their frames, plus Telegram Desktop, macOS, Web A and Web K. Rotation, rotation lock, system language, theme, and a working on-screen keyboard.
 - **Phone fonts.** On Android, system fonts and pages without a font of their own use Roboto. On iPhone, system fonts use San Francisco on a Mac and the similar Inter elsewhere. Fonts your app loads itself are not touched.
+- **Easy to tell tabs apart.** The browser tab shows the same name as the app's header. Set it in the bot settings.
 - **Your real bot, if you want.** Call Bot API methods and deliver Mini App events to your bot's code.
 
 | | |

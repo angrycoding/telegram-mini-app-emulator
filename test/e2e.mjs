@@ -459,6 +459,46 @@ const tests = {
 		}
 		return t;
 	},
+	async "имя из шапки приложения в заголовке вкладки"() {
+		const t = await open("title", "/", { botName: "Корзина" });
+		await t.app();
+		const until = value => t.page.waitForFunction(v => document.title === v, value).catch(async () => assert.equal(await t.page.title(), value));
+		await until("Корзина — Mini App Emulator");
+		// Имя сменили в настройках: шапка и вкладка меняются вместе
+		await t.page.evaluate(() => window.telegramEmulator.host.setSettings({ botName: "Оплата" }));
+		await until("Оплата — Mini App Emulator");
+		assert.equal(await t.page.getByTestId("device").locator("b").first().textContent(), "Оплата");
+		const empty = await ctx.newPage(); await empty.goto(base); await empty.getByLabel("Адрес приложения").waitFor();
+		assert.equal(await empty.title(), "Mini App Emulator");
+		await empty.close();
+		return t;
+	},
+	async "между часами и шапкой Android нет светлой линии при любом размере окна"() {
+		const t = await open("seam", "/", { device: "pixel8", platform: "android", scheme: "light", autoScheme: false, startMode: "expanded" });
+		const f = await t.app(), top = t.page.getByTestId("top");
+		await f.waitForFunction(() => window.Telegram?.WebApp);
+		await f.evaluate(() => { Telegram.WebApp.setHeaderColor("#5074a4"); Telegram.WebApp.setBackgroundColor("#ffffff"); });
+		await t.page.waitForTimeout(600);
+		const bad = {};
+		// Телефон уменьшается под окно, и край шапки попадает на дробный пиксель
+		for (let height = 700; height < 710; height++) {
+			await t.page.setViewportSize({ width: 1280, height });
+			await t.page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+			const b = await top.boundingBox();
+			const png = await t.page.screenshot({ clip: { x: Math.round(b.x + b.width * .3), y: Math.round(b.y + b.height - 15), width: 2, height: 22 } });
+			const colors = await t.page.evaluate(async data => {
+				const img = await createImageBitmap(await (await fetch("data:image/png;base64," + data)).blob());
+				const c = new OffscreenCanvas(img.width, img.height).getContext("2d");
+				c.drawImage(img, 0, 0);
+				const { data: d } = c.getImageData(0, 0, 1, img.height);
+				return [...new Set(Array.from({ length: img.height }, (_, i) => d.slice(i * 4, i * 4 + 3).join()))];
+			}, png.toString("base64"));
+			// Единица-две это округление при сглаживании, линия даёт десятки
+			if (colors.some(c => c.split(",").some((v, i) => Math.abs(v - [80, 116, 164][i]) > 3))) bad[height] = colors;
+		}
+		assert.deepEqual(bad, {}, "высота окна: цвета на стыке");
+		return t;
+	},
 	async "подпись под именем бота только на iPhone"() {
 		let t;
 		for (const [device, platform, count] of [["pixel8", "android", 0], ["iphone16pro", "ios", 1]]) {

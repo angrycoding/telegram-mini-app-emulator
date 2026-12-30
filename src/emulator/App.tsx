@@ -15,6 +15,9 @@ const App = () => {
 	const { settings, rt, layout } = host;
 
 	useEffect(() => setAddress(host.url), [host.url]);
+	// То же имя, что в шапке приложения. Оно первое: на узкой вкладке видно только начало
+	const name = host.url && settings.botName.trim();
+	useEffect(() => { document.title = `${name ? `${name} — ` : ""}Mini App Emulator`; }, [name]);
 	useEffect(() => {
 		const observer = new ResizeObserver(([e]) => setRoom({ w: e.contentRect.width, h: e.contentRect.height }));
 		observer.observe(stage.current!);

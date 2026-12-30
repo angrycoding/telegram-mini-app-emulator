@@ -161,6 +161,8 @@ const Device = ({ scale, radius }: { scale: number; radius: number | string }) =
 	// Подпись под именем пишет сам Telegram для iOS (WebAppTitleView). На своём цвете шапки это цвет имени, но прозрачнее
 	const subtitle = rt.header.startsWith("#") ? onColor(header) + (isDark(header) ? "99" : "a3") : t.subtitle_text_color;
 	const background = color(rt.background, t.bg_color);
+	// Телефон уменьшен под окно, и край листа попадает на дробный пиксель: фон приложения просвечивал бы линией над шапкой
+	const sheetBackground = rt.fullscreen ? background : `linear-gradient(${header} 28px, ${background} 28px)`;
 	const splashColor = rt.splashBackground || t.bg_color;
 	const bar = color(rt.bottomBar, t.bottom_bar_bg_color);
 	// Полосу под кнопками Android приложение красит через setBottomBarColor
@@ -195,7 +197,7 @@ const Device = ({ scale, radius }: { scale: number; radius: number | string }) =
 
 			{rt.open && (
 				<div className={clsx(styles.appSheet, rt.dragHeight !== null && styles.dragging)}
-					style={{ left: l.pad.left, right: l.pad.right, height: l.maxSheet, transform: `translateY(${rt.minimized ? l.h : l.maxSheet - l.sheet}px)`, borderRadius: l.mobile && !rt.fullscreen && !(android && covered) ? "12px 12px 0 0" : 0, background }}>
+					style={{ left: l.pad.left, right: l.pad.right, height: l.maxSheet, transform: `translateY(${rt.minimized ? l.h : l.maxSheet - l.sheet}px)`, borderRadius: l.mobile && !rt.fullscreen && !(android && covered) ? "12px 12px 0 0" : 0, background: sheetBackground }}>
 					{!rt.fullscreen && (
 						<div className={styles.header} onMouseDown={keepFocus} style={{ background: header, color: onColor(header), paddingLeft: l.safe.left + 8, paddingRight: l.safe.right + 8 }}
 							onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
