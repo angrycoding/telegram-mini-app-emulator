@@ -39,6 +39,17 @@ const server = http.createServer(async (req, res) => {
 		return res.end("ok");
 	}
 	if (url.pathname === "/tma.js") return res.end(tma);
+	if (url.pathname === "/own.woff2") return res.end(readFileSync(path.join(root, "fonts/inter-latin.woff2")));
+	if (url.pathname === "/fonts.css") return setTimeout(() => res.setHeader("content-type", "text/css").end("#link { font-family: system-ui }"), 200);
+	if (url.pathname === "/fonts") return res.setHeader("content-type", "text/html; charset=utf-8").end(`<!doctype html><link rel="stylesheet" href="/fonts.css"><style>
+		@layer base { #layer { font-family: Georgia, serif } }
+		:root { --font: system-ui, sans-serif } #var { font-family: var(--font) } #short { font: 700 20px/1 -apple-system, system-ui }
+		@media all { #media { font-family: sans-serif } } #serif { font-family: serif }
+		@font-face { font-family: Own; src: url(/own.woff2) } #own { font-family: Own, system-ui }
+		${url.searchParams.has("roboto") ? "@font-face { font-family: Roboto; src: url(/own.woff2) } #roboto { font-family: Roboto }" : ""}
+		</style>${["none", "link", "layer", "var", "short", "media", "serif", "own", "roboto", "rule"].map(id => `<p id="${id}">Hello</p>`).join("")}
+		<p id="ru">Привет ґ</p><p id="inline" style="font-family: system-ui">Hello</p><button id="button">Hello</button>
+		<script>const s = document.createElement("style"); document.head.append(s); s.sheet.insertRule("#rule { font-family: system-ui }")</script>`);
 	if (["/favicon.ico", "/i.png"].includes(url.pathname)) return res.writeHead(404).end();
 	seen[url.pathname] = { ua: req.headers["user-agent"], cookie: req.headers.cookie, lang: req.headers["accept-language"] };
 	const headers = { ...(url.pathname === "/csp" && { "content-security-policy": "script-src 'self'" }), "content-type": "text/html", "set-cookie": "sid=1; SameSite=Strict; Path=/" };
@@ -464,6 +475,35 @@ const tests = {
 			for (let i = 0; i < 40 && await css() !== "rgba(255, 255, 255, 0.6)"; i++) await t.page.waitForTimeout(50);
 			assert.equal(await css(), "rgba(255, 255, 255, 0.6)");
 		}
+		return t;
+	},
+	async "шрифты: Roboto на Android, Inter вместо San Francisco на iPhone, свои шрифты приложения не тронуты"() {
+		let t;
+		const check = async (platform, device, query, expected) => {
+			if (t) await t.page.close();
+			t = await open(`fonts-${platform}${query.length}`, "/fonts" + query, { device, platform });
+			const f = await t.app(), cdp = await ctx.newCDPSession(f);
+			await cdp.send("DOM.enable"); await cdp.send("CSS.enable");
+			const { root: doc } = await cdp.send("DOM.getDocument");
+			const used = async id => {
+				const { nodeId } = await cdp.send("DOM.querySelector", { nodeId: doc.nodeId, selector: "#" + id });
+				return (await cdp.send("CSS.getPlatformFontsForNode", { nodeId })).fonts.map(x => x.isCustomFont ? x.familyName : "system").join("+");
+			};
+			const all = async () => Object.fromEntries(await Promise.all(Object.keys(expected).map(async id => [id, await used(id)])));
+			let got;
+			for (let i = 0; i < 40; i++) {
+				got = await all();
+				if (JSON.stringify(got) === JSON.stringify(expected)) break;
+				await t.page.waitForTimeout(50);
+			}
+			assert.deepEqual(got, expected, platform + query);
+		};
+		const both = font => ({ link: font, var: font, short: font, rule: font, ru: font, inline: font, button: font, own: "Inter", serif: "system", layer: "system" });
+		await check("android", "pixel8", "", { ...both("Roboto"), none: "Roboto", media: "Roboto" });
+		await check("android", "pixel8", "?roboto", { roboto: "Inter", none: "Roboto" });
+		// На iPhone страница без своего шрифта выглядит как Times: ничего не подставляем
+		await check("ios", "iphone16pro", "", { ...both("Inter"), ru: "system", none: "system", media: "system" });
+		await check("weba", "pixel8", "", { ...both("system"), none: "system", media: "system" });
 		return t;
 	},
 	async "навигация Android: полоска и три кнопки"() {

@@ -13,12 +13,12 @@ export const requestAccess = (url: string) => chrome.permissions.request({ origi
  * и только во фрейме эмулятора (см. начало bridge.ts).
  */
 export const registerBridge = async () => {
-	const script: chrome.scripting.RegisteredContentScript = {
-		id: "bridge", js: ["bridge.js"], matches: ["http://*/*", "https://*/*"], allFrames: true, runAt: "document_start", world: "MAIN", persistAcrossSessions: false,
-	};
+	const scripts = ([["bridge", "MAIN"], ["frame", "ISOLATED"]] as const).map(([id, world]): chrome.scripting.RegisteredContentScript => ({
+		id, js: [`${id}.js`], matches: ["http://*/*", "https://*/*"], allFrames: true, runAt: "document_start", world, persistAcrossSessions: false,
+	}));
 	const exists = (await chrome.scripting.getRegisteredContentScripts({ ids: ["bridge"] })).length > 0;
 	// Обновление заставляет Chrome перечитать файл
-	await (exists ? chrome.scripting.updateContentScripts([script]) : chrome.scripting.registerContentScripts([script]).catch(() => { /* успела другая вкладка */ }));
+	await (exists ? chrome.scripting.updateContentScripts(scripts) : chrome.scripting.registerContentScripts(scripts).catch(() => { /* успела другая вкладка */ }));
 };
 
 /**

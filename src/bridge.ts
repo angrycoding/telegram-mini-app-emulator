@@ -1,4 +1,5 @@
 import type { Field, FromApp, Level, ToApp, Value } from "./console";
+import { type PhoneFont, phoneFonts } from "./fonts";
 import { phoneScrollbars } from "./scrollbars";
 
 // Выполняется в MAIN world до скриптов страницы. Активен только во фрейме, который открыл эмулятор:
@@ -9,7 +10,7 @@ import { phoneScrollbars } from "./scrollbars";
 	const host = location.ancestorOrigins[0];
 	if (!host?.startsWith("chrome-extension://")) return;
 
-	let config: { launch: string; proxy: boolean; ua?: string; phone?: "ios" | "android"; lang?: string; ru?: boolean };
+	let config: { launch: string; proxy: boolean; ua?: string; phone?: "ios" | "android"; font?: PhoneFont; lang?: string; ru?: boolean };
 	try {
 		config = JSON.parse(window.name.slice(PREFIX.length));
 	} catch {
@@ -61,6 +62,7 @@ import { phoneScrollbars } from "./scrollbars";
 	}
 
 	if (config.phone) phoneScrollbars(config.phone);
+	if (config.font) phoneFonts(config.font);
 
 	// SDK по-разному проверяют, что они во фрейме, и часть из них шлёт сообщения строго на web.telegram.org:
 	// браузер такие сообщения эмулятору не доставит. Поэтому и отправку, и приём ведём сами.

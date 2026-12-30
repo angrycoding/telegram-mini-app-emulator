@@ -1,6 +1,6 @@
 {
 	"name": "telegram-mini-app-emulator",
-	"version": "2.0.7",
+	"version": "2.0.8",
 	"description": "Unofficial Telegram Mini App emulator. Test Telegram Mini Apps locally, without a phone, ngrok or a bot. Works with Playwright.",
 	"keywords": [
 		"telegram",
@@ -56,7 +56,7 @@
 		"demo/README.md"
 	],
 	"scripts": {
-		"build": "rm -rf dist && rollup -c && cp -r manifest.json emulator.html _locales dist/ && mkdir dist/images && cp images/*.png dist/images/",
+		"build": "rm -rf dist && rollup -c && cp -r manifest.json emulator.html _locales fonts dist/ && mkdir dist/images && cp images/*.png dist/images/",
 		"watch": "rollup -c -w",
 		"proxy:deploy": "cd proxy && yarn && yarn deploy",
 		"typecheck": "tsc -p .",

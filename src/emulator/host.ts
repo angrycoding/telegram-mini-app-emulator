@@ -4,6 +4,7 @@ import { buildContact, buildLaunchUrl, cleanUrl, LaunchMode } from "./launch";
 import type { Field, FromApp, Level, ToApp, Value } from "../console";
 import { DEVICES, isMobile, isWeb, METHOD_SINCE, Scheme, Theme, themeFor, userAgent, versionAtLeast } from "./presets";
 import { RU, tr } from "./i18n";
+import { applyDefaultFont, phoneFont } from "./fonts";
 
 export interface Settings {
 	device: string;
@@ -493,7 +494,7 @@ class Host {
 		this.rt = {
 			...newRuntime(),
 			open: true, src, launch,
-			frameName: "tg-emulator:" + JSON.stringify({ launch: `${Date.now()}-${launch}`, proxy: !isWeb(s.platform), ua, phone: isMobile(s.platform) ? s.platform : undefined, lang: s.lang || undefined, ru: RU }),
+			frameName: "tg-emulator:" + JSON.stringify({ launch: `${Date.now()}-${launch}`, proxy: !isWeb(s.platform), ua, phone: isMobile(s.platform) ? s.platform : undefined, font: phoneFont(s.platform), lang: s.lang || undefined, ru: RU }),
 			expanded: !isMobile(s.platform) || !this.opensCompact,
 			fullscreen: s.startMode === "fullscreen",
 			launchKey: this.launchKey(),
@@ -814,6 +815,13 @@ class Host {
 		this.note(eventType, eventData, false, "in");
 		this.frame?.contentWindow?.postMessage(JSON.stringify({ eventType, eventData }), "*");
 	}
+
+	/** Новая страница приложения открылась во фрейме */
+	appFrame = async (message: { appFrame?: true }, sender: chrome.runtime.MessageSender) => {
+		if (!message?.appFrame || !sender.frameId || !sender.tab?.id) return;
+		if (sender.tab.id !== (await chrome.tabs.getCurrent())?.id) return;
+		await applyDefaultFont(this.settings.platform, sender.tab.id, sender.frameId).catch(() => { /* страницу уже закрыли */ });
+	};
 
 	receive = (event: MessageEvent) => {
 		if (!this.rt.open || !this.frame || event.source !== this.frame.contentWindow) return;

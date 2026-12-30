@@ -4,6 +4,7 @@ import { host } from "./host";
 import { DEVICES } from "./presets";
 
 window.addEventListener("message", host.receive);
+chrome.runtime.onMessage.addListener((message, sender) => { void host.appFrame(message, sender); });
 // Отсюда эмулятором управляют тесты и команда из npm/. Приложению во фрейме это недоступно: у него другой origin
 Object.assign(window, { telegramEmulator: { host, devices: DEVICES } });
 const url = new URLSearchParams(location.search).get("url");

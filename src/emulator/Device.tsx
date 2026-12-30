@@ -4,6 +4,7 @@ import { BottomButton, host, Sheet } from "./host";
 import { Cutout } from "./Frame";
 import Keyboard from "./Keyboard";
 import { versionAtLeast } from "./presets";
+import { FAMILY } from "./fonts";
 import styles from "./device.module.scss";
 import { tr } from "./i18n";
 
@@ -181,7 +182,7 @@ const Device = ({ scale, radius }: { scale: number; radius: number | string }) =
 	const backIcon = !rt.backButton ? "close" : apple ? "chevron" : "arrow", dots = apple ? "dotsRow" : "dots";
 
 	return (
-		<div className={styles.device} style={{ width: l.w, height: l.h, borderRadius: radius, colorScheme: s.scheme }} data-testid="device">
+		<div className={styles.device} style={{ width: l.w, height: l.h, borderRadius: radius, colorScheme: s.scheme, fontFamily: FAMILY[s.platform] }} data-testid="device">
 			<div className={styles.chat} data-dark={s.scheme === "dark" || undefined} data-dimmed={shown && l.mobile || undefined}>
 				{(!rt.open || rt.minimized) && (
 					<button className={styles.launch} disabled={!host.url} onClick={() => rt.open ? host.setMinimized(false) : host.start()}>

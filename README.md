@@ -143,6 +143,7 @@ Yes, it is a Chrome extension inside. See [Chrome extension](#chrome-extension).
 - **Real client rules.** For example, links open only after a tap, as in Telegram for Android and iOS.
 - **A console inside the app.** Runs JavaScript in the app's context, with logs, errors, protocol events, completion and short docs for Telegram methods.
 - **Devices.** iPhone, Pixel, Galaxy and Poco with their frames, plus Telegram Desktop, macOS, Web A and Web K. Rotation, rotation lock, system language, theme, and a working on-screen keyboard.
+- **Phone fonts.** On Android, system fonts and pages without a font of their own use Roboto. On iPhone, system fonts use San Francisco on a Mac and the similar Inter elsewhere. Fonts your app loads itself are not touched.
 - **Your real bot, if you want.** Call Bot API methods and deliver Mini App events to your bot's code.
 
 | | |
@@ -159,6 +160,8 @@ The emulator covers the protocol between your app and Telegram: buttons, popups,
 - Custom emoji on buttons are shown as ◆.
 - Stories and shared messages are not published, and invoices are not charged.
 - Insets, theme colors, keyboard height, device frames and some error codes are approximate.
+- Apple does not allow shipping San Francisco, so on Windows and Linux the iPhone uses Inter: text width is close but not exact. A page without a font of its own gets a serif font on iPhone, as in Safari.
+- To apply phone fonts, the emulator rewrites `system-ui` in your styles as `"system-ui", system-ui`, so `getComputedStyle` shows both. Stylesheets loaded from another domain without CORS keep the computer's `system-ui`.
 - On-screen keyboard events have `isTrusted: false`, and there is no autocorrect or composition.
 - Swiping down works on the header but not inside the page.
 - Real Telegram hides the Android navigation bar in fullscreen; the emulator always shows it.
@@ -181,7 +184,7 @@ To try it without an app of your own, use [Habits](https://tg-habits-demo.pages.
 | Access to `localhost` | Opens your local app in the emulator and connects the emulated client to it |
 | Access to other sites | Not granted on install. Requested one site at a time, when you open an app there |
 | Access to `api.telegram.org` | Calls Bot API methods if you enter a bot token |
-| `scripting` | Starts the bridge before your app's own scripts. It does nothing outside the emulator |
+| `scripting` | Starts the bridge before your app's own scripts and sets the phone's default font. It does nothing outside the emulator |
 | `declarativeNetRequestWithHostAccess` | Sets the User-Agent and language, and lifts the framing ban, in the emulator tab only |
 | `activeTab` | Reads the address of the current tab when you click the icon |
 | `storage` | Keeps settings for each app |
@@ -260,4 +263,4 @@ If the emulator is useful to you, a star helps other people find it. You can als
 
 ## License
 
-MIT
+MIT. The bundled Roboto and Inter fonts are under the SIL Open Font License, see [fonts](https://github.com/angrycoding/tg-miniapp-emulator/tree/master/fonts).
