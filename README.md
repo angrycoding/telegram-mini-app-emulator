@@ -80,7 +80,7 @@ Run it with `npx playwright test`. Then test your own screens: `app` finds eleme
 
 | | |
 |---|---|
-| `telegram.open(path, options)` | Opens the app and returns `app`. Options: `device`, `theme`, `language`, `version`, `startParam`, `mode`, `user`, `botToken`, `safeArea`, `contentSafeArea` |
+| `telegram.open(path, options)` | Opens the app and returns `app`. Options: `device`, `theme`, `language`, `version`, `startParam`, `mode`, `user`, `botName`, `botToken`, `safeArea`, `contentSafeArea` |
 | `telegram.mainButton`, `secondaryButton`, `backButton` | Telegram's buttons, as locators |
 | `telegram.pressBack()` | Presses Back. Fails if the app does not show the button |
 | `telegram.popup` | Popup, alert, confirm or permission request, as a locator |

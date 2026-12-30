@@ -69,6 +69,15 @@ test('setLandscape respects lockOrientation', async ({ telegram }) => {
 });
 `;
 
+/** Имя бота в шапке задаётся из теста, без токена и сети */
+const BOT_NAME = `import { expect, test } from 'telegram-mini-app-emulator/playwright';
+
+test('botName is shown in the header', async ({ telegram }) => {
+	await telegram.open('/', { botName: 'My Radio' });
+	await expect(telegram.device.getByText('My Radio', { exact: true })).toBeVisible();
+});
+`;
+
 /** Чужое приложение и тест, скопированный из README */
 const example = async () => {
 	const dir = folder("example"), port = 20000 + process.pid % 20000;
@@ -80,6 +89,7 @@ const example = async () => {
 	mkdirSync(path.join(dir, "tests"));
 	writeFileSync(path.join(dir, "tests/telegram.spec.ts"), spec);
 	writeFileSync(path.join(dir, "tests/rotation.spec.ts"), ROTATION);
+	writeFileSync(path.join(dir, "tests/bot-name.spec.ts"), BOT_NAME);
 	await shell(dir, "npm install -D telegram-mini-app-emulator @playwright/test && npx playwright install chromium");
 	console.log(await shell(dir, "npx playwright test"));
 	const app = spawn(process.execPath, ["serve.js"], { cwd: dir });

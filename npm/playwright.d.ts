@@ -26,6 +26,8 @@ export interface OpenOptions {
 	mode?: "auto" | "compact" | "expanded" | "fullscreen";
 	/** Fields of initDataUnsafe.user to change */
 	user?: { id?: number; first_name?: string; last_name?: string; username?: string; language_code?: string; is_premium?: boolean; photo_url?: string };
+	/** Name of the bot in the header. Telegram takes it from the bot, not from the page title */
+	botName?: string;
 	/** Signs initData, so that your backend accepts it. Use a test bot */
 	botToken?: string;
 	/** Replaces the insets of the device in Telegram.WebApp.safeAreaInset */

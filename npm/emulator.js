@@ -62,7 +62,7 @@ const reach = async url => {
 	}
 };
 
-const SETTINGS = { device: "device", language: "lang", version: "version", botToken: "botToken" };
+const SETTINGS = { device: "device", language: "lang", version: "version", botName: "botName", botToken: "botToken" };
 
 /** Opens the app the way Telegram does and waits until its SDK has connected */
 export const openApp = async (page, home, url, options = {}, timeout = 15_000) => {
