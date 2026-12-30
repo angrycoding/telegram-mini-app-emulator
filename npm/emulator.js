@@ -108,15 +108,16 @@ export const openApp = async (page, home, url, options = {}, timeout = 15_000) =
 /**
  * A picture of the phone once it has stopped moving: the loading screen is gone and three frames in a row are the same.
  * Something that never stops, for example a counter, is photographed when the time runs out.
+ * wait: false takes the picture at once, as the screen is at this moment.
  */
-export const capture = async (page, { path: file, timeout = 5000, loading = 20_000 } = {}) => {
+export const capture = async (page, { path: file, wait = true, timeout = 5000, loading = 20_000 } = {}) => {
 	// Telegram covers the app until it calls ready() or finishes loading
-	await page.getByTestId("splash").waitFor({ state: "detached", timeout: loading })
+	if (wait) await page.getByTestId("splash").waitFor({ state: "detached", timeout: loading })
 		.catch(() => console.warn(`The app is still loading after ${loading / 1000} seconds, so the picture shows the loading screen. Does it call Telegram.WebApp.ready()?`));
-	const shoot = () => page.getByTestId("device").screenshot({ animations: "disabled", type: /\.jpe?g$/i.test(file ?? "") ? "jpeg" : "png" });
+	const shoot = () => page.getByTestId("device").screenshot({ animations: wait ? "disabled" : "allow", type: /\.jpe?g$/i.test(file ?? "") ? "jpeg" : "png" });
 	const end = Date.now() + timeout;
 	let picture = await shoot(), same = 1;
-	while (same < 3) {
+	while (wait && same < 3) {
 		if (Date.now() > end) {
 			console.warn(`The screen was still changing after ${timeout / 1000} seconds, so the picture shows it in motion.`);
 			break;

@@ -97,8 +97,8 @@ Run it with `npx playwright test`. Then test your own screens: `app` finds eleme
 | `telegram.anotherUser(user?)` | A second phone with its own browser, storage and user. Has everything `telegram` has |
 | `telegram.minimize({ sleep })`, `restore()` | Minimizes the app and opens it again. With `sleep: true` timers stop, and requests and WebSockets are cut, as when the phone suspends the app. With `sleep: "silent"` the server is not told: it sees an open connection that no longer answers |
 | `telegram.setOffline()`, `setNetwork("slow")` | No internet, or every request of the app waits 2 seconds. `setNetwork("online")` turns it back on |
-| `telegram.swipe(element, direction, options)` | A slow drag, or a quick flick with `flick: true`. Options: `distance`, `position` |
-| `telegram.screenshot({ path })` | A picture of the phone once the app has loaded and stopped moving. Pass `haptics: false` to `open()` to keep the vibration label out of it |
+| `telegram.swipe(element, direction, options)` | A slow drag, or a quick flick with `flick: true`. Options: `distance`, `position`. At the edge of the app the finger stops and is lifted |
+| `telegram.screenshot({ path })` | A picture of the phone once the app has loaded and stopped moving. `wait: false` takes it at once, for example of a countdown. Pass `haptics: false` to `open()` to keep the vibration label out of it |
 | `telegram.events(name?)` | Messages between the app and Telegram, for example `web_app_trigger_haptic_feedback` |
 | `telegram.device` | The phone screen, for screenshots |
 

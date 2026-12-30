@@ -79,6 +79,17 @@ class Telegram {
 		await target.hover({ position });
 		const box = await target.boundingBox(), { mouse } = this.page;
 		const x = box.x + (position?.x ?? box.width / 2), y = box.y + (position?.y ?? box.height / 2);
+		// За краем приложения браузер отдаёт события уже не ему, и отпускание пальца потерялось бы
+		const room = await this.page.evaluate(([x, y, dx, dy, distance]) => {
+			const start = document.elementFromPoint(x, y), phone = document.querySelector('[data-testid="device"]').getBoundingClientRect();
+			const inside = (px, py) => start?.tagName === "IFRAME" ? document.elementFromPoint(px, py) === start
+				: px >= phone.left && px < phone.right && py >= phone.top && py < phone.bottom;
+			for (let d = 1; d <= distance; d++) if (!inside(x + dx * d, y + dy * d)) return Math.max(0, d - 2);
+			return distance;
+		}, [x, y, dx, dy, distance]);
+		if (room < 1) throw new Error(`There is no room to swipe ${direction}: the element is at the edge of the app. Pass position to start further from the edge.`);
+		if (room < distance) console.warn(`swipe ${direction}: the finger stopped at the edge of the app after ${Math.round(room)} of ${distance} pixels.`);
+		distance = room;
 		const steps = flick ? 4 : 20, moves = [];
 		await mouse.down();
 		for (let i = 1; i <= steps; i++) {

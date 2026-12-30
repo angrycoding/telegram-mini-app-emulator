@@ -99,10 +99,13 @@ export interface Telegram {
 	setNetwork(network: "online" | "slow" | "offline"): Promise<void>;
 	/** Short for setNetwork("offline") and setNetwork("online") */
 	setOffline(on?: boolean): Promise<void>;
-	/** Drags with the mouse, starting from the element */
+	/** Drags with the mouse, starting from the element. At the edge of the app the finger stops and is lifted, with a warning in the output */
 	swipe(target: Locator, direction: "up" | "down" | "left" | "right", options?: SwipeOptions): Promise<void>;
-	/** Waits until the app has loaded and the screen has stopped changing, up to timeout (5 seconds by default) */
-	screenshot(options?: { path?: string; timeout?: number }): Promise<Buffer>;
+	/**
+	 * Waits until the app has loaded and the screen has stopped changing, up to timeout (5 seconds by default).
+	 * wait: false takes the picture at once, for example of a running countdown
+	 */
+	screenshot(options?: { path?: string; timeout?: number; wait?: boolean }): Promise<Buffer>;
 	setTheme(theme: "light" | "dark" | "system"): Promise<void>;
 	/** Turns the phone. If the app or the phone has locked the orientation, the app stays as it was, like on a real phone */
 	setLandscape(on?: boolean): Promise<void>;

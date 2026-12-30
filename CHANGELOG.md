@@ -2,6 +2,11 @@
 
 All notable changes to the npm package and the Chrome extension. Both share one version number. The Chrome Web Store may lag behind npm because of its review.
 
+## 2.3.0 (2026-12-30)
+
+- Fixed: when `telegram.swipe()` left the app, the app never got `pointerup`. Now the finger stops at the edge and is lifted, and a warning says how far it got.
+- `telegram.screenshot({ wait: false })` takes the picture at once.
+
 ## 2.2.0 (2026-12-30)
 
 - `telegram.minimize({ sleep: "silent" })`: the app sleeps, but the server is not told that the connection is gone, as often happens with a real phone. The panel has the same choice.

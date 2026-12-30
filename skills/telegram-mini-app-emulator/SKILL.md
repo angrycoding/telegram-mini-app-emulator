@@ -61,7 +61,7 @@ Also available: `mainButton`, `secondaryButton`, `popup`, `openKeyboard(field)`,
 | "Chromium for Playwright is not installed" | `npx playwright install chromium`, on a clean Linux add `--with-deps` |
 | The header shows "Test Bot" | Pass the name: `telegram.open('/', { botName: 'My App' })` or `--bot-name "My App"`. Telegram takes it from the bot, not from `<title>` |
 | `setLandscape()` does not turn the app | The app called `lockOrientation()`. This is how a real phone behaves |
-| Random pauses before screenshots | `telegram.screenshot({ path })` waits until the screen stops changing |
+| Random pauses before screenshots | `telegram.screenshot({ path })` waits until the screen stops changing. For a running countdown, add `wait: false` |
 | "impact: light" over the app in a picture | `telegram.open('/', { haptics: false })` |
 | Backend rejects `initData` | Pass the token of a test bot: `telegram.open('/', { botToken })` |
 | The project mocks `window.Telegram` in development | Turn the mock off: it hides the emulator |

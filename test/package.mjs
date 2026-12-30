@@ -201,6 +201,19 @@ test('swipe and screenshot', async ({ telegram }, info) => {
 	await telegram.swipe(app.locator('#box'), 'left', { flick: true, distance: 90, position: { x: 150, y: 20 } });
 	expect(await last()).toEqual({ dx: -90, dy: 0, moving: true });
 
+	// At the edge of the app the finger stops and is lifted, whatever the direction
+	const box = app.locator('#box');
+	for (const [direction, place] of [['down', 'left:60px;bottom:0'], ['up', 'left:60px;top:0'], ['left', 'left:0;top:200px'], ['right', 'right:0;top:200px']] as const) {
+		await box.evaluate((el, css) => { el.setAttribute('style', 'position:fixed;width:100px;height:60px;background:red;' + css); (window as any).swipe = null; }, place);
+		await telegram.swipe(box, direction, { distance: 400 });
+		await expect.poll(last, direction).not.toBeNull();
+		const { dx, dy } = await last(), gone = Math.abs(dx) + Math.abs(dy);
+		expect(gone).toBeGreaterThan(15);
+		expect(gone).toBeLessThan(60);
+	}
+	await expect(telegram.swipe(box, 'right', { position: { x: 99, y: 30 } })).rejects.toThrow('no room');
+	await box.evaluate(el => el.setAttribute('style', 'width:200px;height:200px;margin:150px 60px;background:red'));
+
 	await body.evaluate(() => (window as any).Telegram.WebApp.HapticFeedback.impactOccurred('light'));
 	await expect.poll(async () => (await telegram.events('web_app_trigger_haptic_feedback')).length).toBe(1);
 	await expect(telegram.device.getByText('impact')).toHaveCount(0);
@@ -221,6 +234,11 @@ test('swipe and screenshot', async ({ telegram }, info) => {
 	const at = Date.now();
 	await telegram.screenshot({ timeout: 800 });
 	expect(Date.now() - at).toBeLessThan(4000);
+	const moved = () => body.evaluate(() => document.getElementById('box')!.style.translate);
+	const now = Date.now(), first = await telegram.screenshot({ wait: false });
+	expect(Date.now() - now).toBeLessThan(4000);
+	await expect.poll(moved).not.toBe(await moved());
+	expect(first.length).toBeGreaterThan(0);
 });
 `;
 
