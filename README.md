@@ -85,7 +85,7 @@ Run it with `npx playwright test`. Then test your own screens: `app` finds eleme
 | `telegram.pressBack()` | Presses Back. Fails if the app does not show the button |
 | `telegram.popup` | Popup, alert, confirm or permission request, as a locator |
 | `telegram.openKeyboard(field)`, `closeKeyboard()` | Taps the field and waits for the on-screen keyboard; hides it |
-| `telegram.setTheme()`, `setSafeArea()`, `setLandscape()` | Change the phone while the app is running |
+| `telegram.setTheme()`, `setSafeArea()`, `setLandscape()` | Change the phone while the app is running. `setLandscape()` turns the phone, and an app that called `lockOrientation()` stays as it was |
 | `telegram.events(name?)` | Messages between the app and Telegram, for example `web_app_trigger_haptic_feedback` |
 | `telegram.device` | The phone screen, for screenshots |
 
@@ -193,6 +193,8 @@ The `npx` command and the Playwright helper use a separate browser of their own,
 ## Connecting a real bot
 
 Use a test bot and enter its token on the **Bot** tab. Calls are real: `sendMessage` sends a message in Telegram.
+
+The header then shows the bot's name in the user's language, as set with [`setMyName`](https://core.telegram.org/bots/api#setmyname). Without a token, type any name on the same tab, or pass `botName` in a test.
 
 `sendData`, contacts, write access, chat selection and text messages can also reach your bot's code as regular updates:
 

@@ -59,6 +59,8 @@ Also available: `mainButton`, `secondaryButton`, `popup`, `openKeyboard(field)`,
 | "Nothing answers at…" | The dev server is not running or uses another port |
 | "it never talked to Telegram" | The page does not load the Telegram SDK |
 | "Chromium for Playwright is not installed" | `npx playwright install chromium`, on a clean Linux add `--with-deps` |
+| The header shows "Test Bot" | Pass the name: `telegram.open('/', { botName: 'My App' })`. Telegram takes it from the bot, not from `<title>` |
+| `setLandscape()` does not turn the app | The app called `lockOrientation()`. This is how a real phone behaves |
 | Backend rejects `initData` | Pass the token of a test bot: `telegram.open('/', { botToken })` |
 | The project mocks `window.Telegram` in development | Turn the mock off: it hides the emulator |
 
