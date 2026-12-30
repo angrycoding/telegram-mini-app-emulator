@@ -55,11 +55,12 @@ class Telegram {
 	async anotherUser(user) { return this.#invite(user); }
 
 	async minimize({ sleep = false } = {}) {
+		if (![true, false, "silent"].includes(sleep)) throw new Error(`Unknown sleep "${sleep}". Use true or "silent".`);
 		await this.#host(value => {
 			const { host } = window.telegramEmulator;
 			if (!host.rt.open) throw new Error("There is nothing to minimize: call telegram.open() first.");
 			return host.setMinimized(true, value);
-		}, sleep);
+		}, sleep === true ? "cut" : sleep || "");
 	}
 
 	async restore() { await this.#host(() => window.telegramEmulator.host.setMinimized(false)); }

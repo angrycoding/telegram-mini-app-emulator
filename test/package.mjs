@@ -165,6 +165,14 @@ test('minimize, sleep and network', async ({ telegram }) => {
 	await telegram.restore();
 	await expect.poll(ticks).toBeGreaterThan(asleep);
 
+	await expect(telegram.minimize({ sleep: 'deep' as any })).rejects.toThrow('Unknown sleep');
+	await telegram.minimize({ sleep: 'silent' });
+	const silent = await ticks();
+	await telegram.page.waitForTimeout(200);
+	expect(await ticks()).toBe(silent);
+	await telegram.restore();
+	await expect.poll(ticks).toBeGreaterThan(silent);
+
 	const load = () => body.evaluate(async () => { const at = Date.now(); return fetch('/').then(() => Date.now() - at, () => -1); });
 	await telegram.setOffline();
 	expect(await load()).toBe(-1);

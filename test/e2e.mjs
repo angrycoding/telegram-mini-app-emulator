@@ -64,18 +64,19 @@ const server = http.createServer(async (req, res) => {
 	res.end(`<!doctype html><title>app</title>${script && `<script src="${script}"></script>`}<body><h1>Mini App</h1></body>`);
 });
 /** Эхо по WebSocket: короткие текстовые сообщения без разбора остального протокола */
-const socketsOpen = new Set();
+const socketsOpen = new Map(), socketsHeard = [];
 server.on("upgrade", (req, socket) => {
 	const accept = createHash("sha1").update(req.headers["sec-websocket-key"] + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").digest("base64");
 	const protocol = req.headers["sec-websocket-protocol"];
 	socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n${protocol ? `Sec-WebSocket-Protocol: ${protocol}\r\n` : ""}\r\n`);
-	socketsOpen.add(req.url);
+	socketsOpen.set(req.url, text => socket.write(Buffer.concat([Buffer.from([0x81, text.length]), Buffer.from(text)])));
 	socket.on("error", () => { });
 	socket.on("close", () => socketsOpen.delete(req.url));
 	socket.on("data", data => {
 		while (data.length >= 6) {
 			const size = data[1] & 127, mask = data.subarray(2, 6), text = Buffer.from(data.subarray(6, 6 + size).map((b, i) => b ^ mask[i % 4]));
 			if ((data[0] & 15) === 8) return socket.end(Buffer.from([0x88, 0]));
+			socketsHeard.push(`${req.url} ${text}`);
 			socket.write(Buffer.concat([Buffer.from([0x81, size]), text]));
 			data = data.subarray(6 + size);
 		}
@@ -1211,7 +1212,7 @@ const tests = {
 		assert.ok(await f.evaluate(() => ticks) > before); assert.equal(await f.evaluate(() => ws.readyState), 1);
 		await button("Развернуть").click(); await f.waitForFunction(() => log.includes("activated")); await log();
 		// Со сном: таймеры стоят, соединение оборвано, узнаёт об этом приложение после пробуждения
-		await t.page.getByRole("checkbox", { name: "Свёрнутое приложение засыпает и теряет соединение" }).check();
+		await t.page.getByRole("combobox", { name: "Свёрнутое приложение" }).selectOption("cut");
 		await f.evaluate(() => { window.pending = fetch("/hang").catch(() => log.push("fetch failed")); setTimeout(() => log.push("timer"), 300); window.gone = setTimeout(() => log.push("cancelled"), 300); document.addEventListener("visibilitychange", () => { if (!document.hidden) clearTimeout(gone); }); });
 		await button("Свернуть").click();
 		await t.page.waitForTimeout(100);
@@ -1225,6 +1226,41 @@ const tests = {
 		assert.deepEqual([...woke].sort(), ["activated", "close 1006", "fetch failed", "themeChanged", "timer", "visible"].sort());
 		assert.equal(woke[0], "visible"); assert.ok(woke.indexOf("themeChanged") < woke.indexOf("activated"));
 		assert.ok(await f.evaluate(() => ticks) > asleep, "таймеры снова идут"); assert.equal(await f.evaluate(() => fetch("/ok").then(r => r.status)), 200);
+		return t;
+	},
+	async "сон с молчащим соединением"() {
+		const t = await open("silent", "/", { sleepMinimized: true }), f = await t.app();
+		await t.page.getByRole("tab", { name: "Устройство" }).click();
+		const mode = t.page.getByRole("combobox", { name: "Свёрнутое приложение" });
+		assert.equal(await mode.inputValue(), "cut", "галочка из 2.1.0 стала режимом");
+		await mode.selectOption("silent");
+		await f.evaluate(() => {
+			window.log = [];
+			// Как в игре: приложение отвечает серверу, а после обрыва подключается заново
+			window.join = path => { const s = window.ws = new WebSocket(`ws://${location.host}${path}`); s.onmessage = e => { log.push(e.data); if (e.data === "ping") s.send("pong"); }; s.onclose = e => log.push(`close ${e.code}`); return new Promise(ok => { s.onopen = ok; }); };
+			window.late = new XMLHttpRequest(); for (const type of ["readystatechange", "progress", "load", "error", "abort", "loadend"]) late.addEventListener(type, () => { if (type !== "readystatechange") log.push("xhr " + type); });
+			return join("/first");
+		});
+		const log = () => f.evaluate(() => log.splice(0));
+		const minimize = on => t.page.evaluate(v => window.telegramEmulator.host.setMinimized(v), on);
+		const until = async (check, what) => { for (let i = 0; !check(); i++) { assert.ok(i < 60, what); await t.page.waitForTimeout(50); } };
+		socketsOpen.get("/first")("ping"); await until(() => socketsHeard.includes("/first pong"), "бодрое приложение отвечает"); await log();
+		// Ответ на запрос приходит, пока приложение спит
+		await f.evaluate(() => { late.open("GET", "/late"); window.hang = fetch("/hang").catch(e => log.push("fetch " + e.message)); late.send(); });
+		socketsHeard.length = 0;
+		await minimize(true); await log();
+		socketsOpen.get("/first")("ping"); await t.page.waitForTimeout(400);
+		assert.ok(socketsOpen.has("/first"), "сервер считает приложение живым"); assert.deepEqual(socketsHeard, [], "но ответа нет");
+		assert.deepEqual(await log(), []);
+		// Проснулось: узнаёт об обрыве и заходит снова, а на сервере живы оба соединения
+		await minimize(false); await f.waitForFunction(() => log.includes("close 1006")); await f.evaluate(() => hang);
+		const woke = await log(); assert.ok(woke.includes("fetch Load failed"), String(woke)); assert.ok(!woke.includes("ping"));
+		await f.evaluate(() => join("/second")); await t.page.waitForTimeout(200);
+		assert.ok(socketsOpen.has("/first") && socketsOpen.has("/second"), "старое соединение ещё числится");
+		// Сервер что-то прислал в старое и узнал, что его больше нет
+		socketsOpen.get("/first")("ping"); await until(() => !socketsOpen.has("/first"), "старое закрылось");
+		socketsOpen.get("/second")("ping"); await until(() => socketsHeard.includes("/second pong"), "новое работает");
+		await f.waitForFunction(() => log.length > 1); assert.deepEqual(await log(), ["ping", "pong"]); assert.ok(!socketsHeard.includes("/first pong"));
 		return t;
 	},
 	async "эмодзи на клавиатуре"() {

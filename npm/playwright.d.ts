@@ -87,8 +87,12 @@ export interface Telegram {
 	close(): Promise<void>;
 	/** A second phone with its own browser, storage and user, for games, chats and shared documents. Closed after the test */
 	anotherUser(user?: User): Promise<Telegram>;
-	/** Minimizes the app. With sleep, it behaves as when the phone suspends it: timers stop, requests and WebSockets are cut */
-	minimize(options?: { sleep?: boolean }): Promise<void>;
+	/**
+	 * Minimizes the app. With sleep, it behaves as when the phone suspends it: timers stop, requests and WebSockets are cut.
+	 * "silent": the server is not told. It sees an open connection that no longer answers, and after restore() the app
+	 * reconnects while the old connection still looks alive. The browser keeps answering WebSocket ping frames
+	 */
+	minimize(options?: { sleep?: boolean | "silent" }): Promise<void>;
 	/** Opens the minimized app again and wakes it up */
 	restore(): Promise<void>;
 	/** "slow" makes every request of the app wait 2 seconds. open() turns the network back on */

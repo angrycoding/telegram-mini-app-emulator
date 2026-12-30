@@ -1,5 +1,5 @@
 import { BotEvent, checkout, checkoutQuery, DEFAULT_PROXY, deliver, getRecord, isToken, linked, listen, localName, nameLang, proxyBase, totalAmount, userMessage } from "./bot";
-import type { Network } from "../conditions";
+import type { Network, Sleep } from "../conditions";
 import { applyNetworkRules, applyOffline, hasAccess, registerBridge, requestAccess } from "./network";
 import { buildContact, buildLaunchUrl, cleanUrl, LaunchMode } from "./launch";
 import type { Field, FromApp, Level, ToApp, Value } from "../console";
@@ -35,7 +35,7 @@ export interface Settings {
 	performance: "LOW" | "AVERAGE" | "HIGH";
 	homeScreenUnknown: boolean;
 	/** Свёрнутое приложение засыпает: таймеры стоят, соединения оборваны */
-	sleepMinimized: boolean;
+	sleepMinimized: Sleep;
 	originGuard: boolean;
 	botName: string;
 	/** Имя, полученное из Telegram. Если botName другое, его вписали руками */
@@ -78,7 +78,7 @@ const systemScheme = (): Scheme => systemDark.matches ? "dark" : "light";
 
 const DEFAULTS: Settings = {
 	device: "iphone16pro", platform: "ios", version: "10.1", scheme: systemScheme(), autoScheme: true, colors: { light: {}, dark: {} },
-	landscape: false, rotationLock: false, tilted: false, lang: "", navigation: "gestures", frame: true, autoKeyboard: true, startMode: "auto", emulateUA: true, performance: "HIGH", homeScreenUnknown: false, sleepMinimized: false, originGuard: true,
+	landscape: false, rotationLock: false, tilted: false, lang: "", navigation: "gestures", frame: true, autoKeyboard: true, startMode: "auto", emulateUA: true, performance: "HIGH", homeScreenUnknown: false, sleepMinimized: "", originGuard: true,
 	botName: "Test Bot", botNameAuto: "", botUsername: "test_bot", botToken: "", botId: "123456789", botInline: true,
 	delivery: DEFAULT_PROXY ? "proxy" : "off", proxyUrl: "", webhookUrl: "", webhookSecret: "",
 	user: { id: 99281932, first_name: tr("Иван"), last_name: tr("Петров"), username: "ivan_petrov", language_code: RU ? "ru" : "en", is_premium: false, photo_url: "" },
@@ -182,7 +182,7 @@ const newRuntime = () => ({
 	/** Доступ к камере или микрофону выдан, но заработает после перезагрузки (Telegram Web) */
 	mediaReload: false,
 	minimized: false,
-	asleep: false,
+	asleep: "" as Sleep,
 	expanded: true,
 	fullscreen: false,
 	/** Высота шторки во время перетаскивания */
@@ -302,6 +302,8 @@ class Host {
 			location: { ...DEFAULTS.location, ...saved?.location },
 			splash: { ...DEFAULTS.splash, ...saved?.splash },
 		};
+		// В 2.1.0 это была галочка
+		if (saved?.sleepMinimized as unknown === true) this.settings.sleepMinimized = "cut";
 		// До появления системной темы тёмную выбирали только вручную: такой выбор сохраняем
 		if (saved?.autoScheme === undefined && saved?.scheme === "dark") this.settings.autoScheme = false;
 		if (this.settings.autoScheme) this.settings.scheme = systemScheme();
@@ -571,13 +573,13 @@ class Host {
 	async setMinimized(minimized: boolean, sleep = this.settings.sleepMinimized) {
 		if (this.rt.minimized === minimized) return;
 		if (this.rt.asleep) {
-			this.rt.asleep = false;
+			this.rt.asleep = "";
 			void this.sendConditions();
 		}
 		this.set({ minimized });
 		if (versionAtLeast(this.settings.version, "8.0")) this.emit("visibility_changed", { is_visible: !minimized });
 		// Засыпает после события: приложение успевает сохранить данные
-		if (minimized && sleep) this.set({ asleep: true });
+		if (minimized && sleep) this.set({ asleep: sleep });
 		await this.sendConditions();
 	}
 

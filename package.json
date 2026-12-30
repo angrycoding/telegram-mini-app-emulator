@@ -1,6 +1,6 @@
 {
 	"name": "telegram-mini-app-emulator",
-	"version": "2.1.0",
+	"version": "2.2.0",
 	"description": "Unofficial Telegram Mini App emulator. Test Telegram Mini Apps locally, without a phone, ngrok or a bot. Works with Playwright.",
 	"keywords": [
 		"telegram",

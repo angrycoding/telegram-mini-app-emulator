@@ -2,6 +2,10 @@
 
 All notable changes to the npm package and the Chrome extension. Both share one version number. The Chrome Web Store may lag behind npm because of its review.
 
+## 2.2.0 (2026-12-30)
+
+- `telegram.minimize({ sleep: "silent" })`: the app sleeps, but the server is not told that the connection is gone, as often happens with a real phone. The panel has the same choice.
+
 ## 2.1.0 (2026-12-30)
 
 - `telegram.anotherUser()` opens a second phone in the same test, with its own user and storage.

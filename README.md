@@ -95,7 +95,7 @@ Run it with `npx playwright test`. Then test your own screens: `app` finds eleme
 | `telegram.openKeyboard(field)`, `closeKeyboard()` | Taps the field and waits for the on-screen keyboard; hides it |
 | `telegram.setTheme()`, `setSafeArea()`, `setLandscape()` | Change the phone while the app is running. `setLandscape()` turns the phone, and an app that called `lockOrientation()` stays as it was |
 | `telegram.anotherUser(user?)` | A second phone with its own browser, storage and user. Has everything `telegram` has |
-| `telegram.minimize({ sleep })`, `restore()` | Minimizes the app and opens it again. With `sleep: true` timers stop, and requests and WebSockets are cut, as when the phone suspends the app |
+| `telegram.minimize({ sleep })`, `restore()` | Minimizes the app and opens it again. With `sleep: true` timers stop, and requests and WebSockets are cut, as when the phone suspends the app. With `sleep: "silent"` the server is not told: it sees an open connection that no longer answers |
 | `telegram.setOffline()`, `setNetwork("slow")` | No internet, or every request of the app waits 2 seconds. `setNetwork("online")` turns it back on |
 | `telegram.swipe(element, direction, options)` | A slow drag, or a quick flick with `flick: true`. Options: `distance`, `position` |
 | `telegram.screenshot({ path })` | A picture of the phone once the app has loaded and stopped moving. Pass `haptics: false` to `open()` to keep the vibration label out of it |
@@ -199,6 +199,7 @@ The emulator covers the protocol between your app and Telegram: buttons, popups,
 - Web Workers see Chrome's own language, not the emulated one. They also keep working when the app sleeps or is offline, and so do service workers, WebRTC and `EventSource` connections that are already open.
 - A slow network delays `fetch`, `XMLHttpRequest` and WebSocket messages, not images and scripts. Without internet, the extension blocks images and scripts only from sites it has access to.
 - Without internet, requests fail even if a service worker could answer from its cache. The hot reload connections of Vite and Next.js are left alone.
+- With `sleep: "silent"`, the browser itself still answers WebSocket ping frames, which JavaScript cannot stop. A server that relies on them will think the app is alive for longer than with a real phone. Pings sent as ordinary messages go unanswered, as they should.
 - `telegram.swipe()` moves the mouse, so an app that listens only to `touchstart` does not react.
 - If a site's CSP forbids `eval`, console commands do not run.
 - User-Agent and language headers are changed only for requests to sites the extension has access to.

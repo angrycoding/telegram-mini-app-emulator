@@ -1,7 +1,7 @@
 import { useState } from "react";
 import clsx from "clsx";
 import { Data, host, Settings } from "./host";
-import type { Network } from "../conditions";
+import type { Network, Sleep } from "../conditions";
 import { DEVICES, VERSIONS } from "./presets";
 import { CheckBox, Field, Num, Select, set, Text } from "./controls";
 import BotTab from "./BotTab";
@@ -92,7 +92,9 @@ const DeviceTab = () => {
 		<CheckBox label={tr("Статус ярлыка на главном экране неизвестен")} value={s.homeScreenUnknown} onChange={homeScreenUnknown => set({ homeScreenUnknown })} />
 		<Select label={tr("Интернет")} value={host.network} options={[["online", tr("включён")], ["slow", tr("медленный")], ["offline", tr("выключен")]]} onChange={v => host.setNetwork(v as Network)} />
 		{host.network === "slow" && <p className={styles.hint}>{tr("Запросы приложения ждут 2 секунды. Картинки и скрипты грузятся как обычно.")}</p>}
-		<CheckBox label={tr("Свёрнутое приложение засыпает и теряет соединение")} value={s.sleepMinimized} onChange={sleepMinimized => set({ sleepMinimized })} />
+		<Select label={tr("Свёрнутое приложение")} value={s.sleepMinimized} options={[["", tr("работает дальше")], ["cut", tr("засыпает, соединение рвётся")], ["silent", tr("засыпает, соединение молчит")]]}
+			onChange={v => set({ sleepMinimized: v as Sleep })} />
+		{s.sleepMinimized === "silent" && <p className={styles.hint}>{tr("Сервер считает приложение живым, хотя оно не отвечает. Об обрыве он узнает, когда что-нибудь пришлёт после пробуждения.")}</p>}
 		<h3>{tr("Действия")}</h3>
 		<div className={styles.row}>
 			<button disabled={!rt.open} onClick={() => host.setMinimized(!rt.minimized)}>{rt.minimized ? tr("Развернуть") : tr("Свернуть")}</button>
