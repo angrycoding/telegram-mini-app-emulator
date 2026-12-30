@@ -22,12 +22,12 @@
 	],
 	"license": "MIT",
 	"author": "angrycoding",
-	"homepage": "https://github.com/angrycoding/tg-miniapp-emulator#readme",
+	"homepage": "https://github.com/angrycoding/telegram-mini-app-emulator#readme",
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/angrycoding/tg-miniapp-emulator.git"
+		"url": "git+https://github.com/angrycoding/telegram-mini-app-emulator.git"
 	},
-	"bugs": "https://github.com/angrycoding/tg-miniapp-emulator/issues",
+	"bugs": "https://github.com/angrycoding/telegram-mini-app-emulator/issues",
 	"type": "module",
 	"bin": {
 		"telegram-mini-app-emulator": "npm/cli.js"

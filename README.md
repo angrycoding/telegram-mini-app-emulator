@@ -1,7 +1,7 @@
 <p align="center"><img src="https://tg-miniapp-emulator.pages.dev/images/icon-128.png" width="96" alt=""></p>
 <h1 align="center">Unofficial Telegram Mini App Emulator</h1>
 
-[![CI](https://github.com/angrycoding/tg-miniapp-emulator/actions/workflows/ci.yml/badge.svg)](https://github.com/angrycoding/tg-miniapp-emulator/actions/workflows/ci.yml)
+[![CI](https://github.com/angrycoding/telegram-mini-app-emulator/actions/workflows/ci.yml/badge.svg)](https://github.com/angrycoding/telegram-mini-app-emulator/actions/workflows/ci.yml)
 
 Test Telegram Mini Apps on your computer: no phone, no ngrok, no bot. The emulator opens your local app the way Telegram does, with a phone screen, the Main and Back buttons, themes, safe areas and an on-screen keyboard. Click through it by hand or test it with Playwright. Your app keeps its own real Telegram SDK: nothing in it is mocked.
 
@@ -256,7 +256,7 @@ Tests run the built extension in a real Chromium. Set `CHROMIUM_PATH` to use you
 
 ## Changelog
 
-See [what changed in each version](https://github.com/angrycoding/tg-miniapp-emulator/blob/master/CHANGELOG.md).
+See [what changed in each version](https://github.com/angrycoding/telegram-mini-app-emulator/blob/master/CHANGELOG.md).
 
 ## Support the project
 
@@ -273,4 +273,4 @@ If the emulator is useful to you, a star helps other people find it. You can als
 
 ## License
 
-MIT. The bundled Roboto and Inter fonts are under the SIL Open Font License, see [fonts](https://github.com/angrycoding/tg-miniapp-emulator/tree/master/fonts).
+MIT. The bundled Roboto and Inter fonts are under the SIL Open Font License, see [fonts](https://github.com/angrycoding/telegram-mini-app-emulator/tree/master/fonts).
