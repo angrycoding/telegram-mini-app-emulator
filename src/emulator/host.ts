@@ -1,4 +1,4 @@
-import { BotEvent, checkout, checkoutQuery, DEFAULT_PROXY, deliver, getRecord, linked, listen, proxyBase, totalAmount, userMessage } from "./bot";
+import { BotEvent, checkout, checkoutQuery, DEFAULT_PROXY, deliver, getRecord, isToken, linked, listen, localName, nameLang, proxyBase, totalAmount, userMessage } from "./bot";
 import { applyNetworkRules, hasAccess, registerBridge, requestAccess } from "./network";
 import { buildContact, buildLaunchUrl, cleanUrl, LaunchMode } from "./launch";
 import type { Field, FromApp, Level, ToApp, Value } from "../console";
@@ -34,6 +34,8 @@ export interface Settings {
 	homeScreenUnknown: boolean;
 	originGuard: boolean;
 	botName: string;
+	/** Имя, полученное из Telegram. Если botName другое, его вписали руками */
+	botNameAuto: string;
 	botUsername: string;
 	botToken: string;
 	botId: string;
@@ -73,7 +75,7 @@ const systemScheme = (): Scheme => systemDark.matches ? "dark" : "light";
 const DEFAULTS: Settings = {
 	device: "iphone16pro", platform: "ios", version: "10.1", scheme: systemScheme(), autoScheme: true, colors: { light: {}, dark: {} },
 	landscape: false, rotationLock: false, tilted: false, lang: "", navigation: "gestures", frame: true, autoKeyboard: true, startMode: "auto", emulateUA: true, performance: "HIGH", homeScreenUnknown: false, originGuard: true,
-	botName: "Test Bot", botUsername: "test_bot", botToken: "", botId: "123456789", botInline: true,
+	botName: "Test Bot", botNameAuto: "", botUsername: "test_bot", botToken: "", botId: "123456789", botInline: true,
 	delivery: DEFAULT_PROXY ? "proxy" : "off", proxyUrl: "", webhookUrl: "", webhookSecret: "",
 	user: { id: 99281932, first_name: tr("Иван"), last_name: tr("Петров"), username: "ivan_petrov", language_code: RU ? "ru" : "en", is_premium: false, photo_url: "" },
 	phone: "79991234567", launchMode: "inline", startParam: "", chatType: "sender",
@@ -241,6 +243,7 @@ class Host {
 	private version = 0;
 	private seq = 1;
 	private listeners = new Set<() => void>();
+	private nameTimer = 0;
 	private sensorTimers = new Map<SensorName, number>();
 	private lastOrientation = { ...this.orientation, t: 0 };
 	private shakeUntil = 0;
@@ -328,6 +331,7 @@ class Host {
 			this.saveTimer = window.setTimeout(() => this.flush(), 300);
 		}
 		this.connectBot();
+		if (nameLang(this.settings) !== nameLang(prev)) this.renameBot();
 		if (patch.scheme || patch.colors || (patch.platform && patch.platform !== prev.platform)) this.sendTheme();
 		if (patch.sensors === false) for (const s of [...this.sensorTimers.keys()]) this.stopSensor(s);
 		this.sync();
@@ -365,6 +369,17 @@ class Host {
 			this.botLink = error ?? "ok";
 			this.changed();
 		});
+	}
+
+	/** Сменился язык: у бота для него может быть своё имя. Вписанное руками не трогаем */
+	private renameBot() {
+		clearTimeout(this.nameTimer);
+		this.nameTimer = window.setTimeout(async () => {
+			const s = this.settings, auto = () => !!this.settings.botNameAuto && this.settings.botName === this.settings.botNameAuto;
+			if (!isToken(s.botToken) || !auto()) return;
+			const name = await localName(s).catch(() => "");
+			if (name && auto() && this.settings.botToken === s.botToken && nameLang(this.settings) === nameLang(s)) this.setSettings({ botName: name, botNameAuto: name });
+		}, 300);
 	}
 
 	/** Бот вызвал метод Bot API через прокси */

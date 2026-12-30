@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import clsx from "clsx";
-import { callBot, DEFAULT_PROXY, isToken, proxyBase } from "./bot";
+import { callBot, DEFAULT_PROXY, isToken, localName, proxyBase } from "./bot";
 import { CheckBox, Field, Select, set, Text } from "./controls";
 import { host, Settings } from "./host";
 import { hasAccess, requestAccess } from "./network";
@@ -10,7 +10,7 @@ import { tr } from "./i18n";
 /** Токен, для которого уже загружены данные бота: вкладку могут открывать много раз */
 let connected = "";
 
-const METHODS = ["sendMessage", "createInvoiceLink", "savePreparedInlineMessage", "setChatMenuButton", "getWebhookInfo", "deleteWebhook", "getMyCommands", "getChat", "getMe"];
+const METHODS = ["sendMessage", "createInvoiceLink", "savePreparedInlineMessage", "setChatMenuButton", "getWebhookInfo", "deleteWebhook", "getMyCommands", "getChat", "getMe", "getMyName"];
 const template = (method: string, user: number) => JSON.stringify(({
 	sendMessage: { chat_id: user, text: tr("Привет из эмулятора"), reply_markup: { inline_keyboard: [[{ text: tr("Открыть"), web_app: { url: "https://example.com" } }]] } },
 	createInvoiceLink: { title: tr("Тест"), description: tr("Тестовый счёт"), payload: "order-1", currency: "XTR", prices: [{ label: tr("Товар"), amount: 1 }] },
@@ -39,7 +39,9 @@ const BotTab = () => {
 		const me = await callBot(s, "getMe");
 		connected = s.botToken;
 		const hook = await callBot(s, "getWebhookInfo");
-		set({ botName: me.first_name, botUsername: me.username, botInline: !!me.supports_inline_queries, webhookUrl: host.settings.webhookUrl || hook.url });
+		// getMe отдаёт только общее имя, а в шапке Telegram пишет имя на языке пользователя
+		const name = await localName(s).catch(() => "") || me.first_name;
+		set({ botName: name, botNameAuto: name, botUsername: me.username, botInline: !!me.supports_inline_queries, webhookUrl: host.settings.webhookUrl || hook.url });
 		return tr("Подключён @{0}. {1}", me.username, hook.url ? `Webhook: ${hook.url}` : tr("Webhook не задан, бот работает через getUpdates."));
 	});
 	// Достаточно ввести токен: бот подключается сам

@@ -378,6 +378,28 @@ const tests = {
 	},
 	async "@tma.js/bridge на iOS"() { return tmaTest("ios", "iphone14"); },
 	async "@tma.js/bridge в Telegram Web"() { return tmaTest("weba", "weba"); },
+	async "имя бота на языке пользователя"() {
+		const t = await open("botname");
+		const names = { ru: "Моё радио", en: "My Radio", pt: "Minha rádio" };
+		await t.page.route("https://api.telegram.org/**", route => {
+			const method = route.request().url().split("/").pop(), { language_code } = route.request().postDataJSON();
+			const result = { getMe: { id: 123456, first_name: "Radio", username: "live_bot" }, getWebhookInfo: { url: "" }, getMyName: { name: language_code ? names[language_code] ?? "" : "Radio" } }[method];
+			return route.fulfill({ json: { ok: true, result } });
+		});
+		const tab = name => t.page.getByRole("tab", { name }).click();
+		const title = name => t.page.getByTestId("device").locator("b").first().filter({ hasText: new RegExp(`^${name}$`) }).waitFor();
+		const speak = async lang => { await tab("Устройство"); await t.page.getByLabel("Язык системы").selectOption(lang); };
+		await tab("Бот"); await t.page.getByLabel("Токен").fill(TOKEN); await title("Моё радио");
+		// Язык меняют на другой вкладке
+		await speak("en-US"); await title("My Radio");
+		await speak("pt-BR"); await title("Minha rádio");
+		await speak("de-DE"); await title("Radio"); // своего имени нет, остаётся общее
+		// Вписанное руками не меняется, пока данные бота не обновят
+		await tab("Бот"); await t.page.getByLabel("Название").fill("HELLO WORLD");
+		await speak("en-US"); await t.page.waitForTimeout(600); await title("HELLO WORLD");
+		await tab("Бот"); await t.page.getByRole("button", { name: "Обновить данные бота" }).click(); await title("My Radio");
+		return t;
+	},
 	async "viewport, полный экран, safe area"() {
 		const t = await open("viewport");
 		const f = await t.app();

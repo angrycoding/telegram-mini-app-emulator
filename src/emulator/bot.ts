@@ -27,6 +27,12 @@ export const callBot = async (s: Settings, method: string, params: object = {}):
 	return data.result;
 };
 
+/** Язык пользователя так, как его понимает getMyName: две буквы, без региона */
+export const nameLang = (s: Settings) => s.user.language_code.toLowerCase().split("-")[0];
+/** Имя бота, которое Telegram показывает пользователю с таким языком */
+export const localName = async (s: Settings): Promise<string> =>
+	(await callBot(s, "getMyName", { language_code: nameLang(s) })).name || (await callBot(s, "getMyName")).name;
+
 const proxy = async (s: Settings, path: string, body?: object, signal?: AbortSignal) => {
 	const r = await fetch(proxyBase(s) + path, {
 		method: body ? "POST" : "GET", headers: { "x-emulator-token": s.botToken }, body: body && JSON.stringify(body), signal,
