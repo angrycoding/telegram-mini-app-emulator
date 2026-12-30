@@ -1,7 +1,7 @@
 // Сквозной тест: собранное расширение в настоящем Chromium, приложение с официальным SDK и с @tma.js/bridge.
 // Нужен собранный dist. Свой браузер можно указать через CHROMIUM_PATH.
 import assert from "node:assert/strict";
-import { createHmac, createPublicKey, verify } from "node:crypto";
+import { createHash, createHmac, createPublicKey, verify } from "node:crypto";
 import { spawn } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import http from "node:http";
@@ -50,6 +50,7 @@ const server = http.createServer(async (req, res) => {
 		</style>${["none", "link", "layer", "var", "short", "media", "serif", "own", "roboto", "rule"].map(id => `<p id="${id}">Hello</p>`).join("")}
 		<p id="ru">Привет ґ</p><p id="inline" style="font-family: system-ui">Hello</p><button id="button">Hello</button>
 		<script>const s = document.createElement("style"); document.head.append(s); s.sheet.insertRule("#rule { font-family: system-ui }")</script>`);
+	if (url.pathname === "/hang") return;
 	if (["/favicon.ico", "/i.png"].includes(url.pathname)) return res.writeHead(404).end();
 	seen[url.pathname] = { ua: req.headers["user-agent"], cookie: req.headers.cookie, lang: req.headers["accept-language"] };
 	const headers = { ...(url.pathname === "/csp" && { "content-security-policy": "script-src 'self'" }), "content-type": "text/html", "set-cookie": "sid=1; SameSite=Strict; Path=/" };
@@ -61,6 +62,24 @@ const server = http.createServer(async (req, res) => {
 	if (url.pathname === "/focus") return res.end(`<!doctype html><input id="a"><script>onload = () => a.focus()</script>`);
 	const script = url.pathname === "/tma" ? "/tma.js" : url.pathname === "/none" ? "" : "/sdk.js";
 	res.end(`<!doctype html><title>app</title>${script && `<script src="${script}"></script>`}<body><h1>Mini App</h1></body>`);
+});
+/** Эхо по WebSocket: короткие текстовые сообщения без разбора остального протокола */
+const socketsOpen = new Set();
+server.on("upgrade", (req, socket) => {
+	const accept = createHash("sha1").update(req.headers["sec-websocket-key"] + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").digest("base64");
+	const protocol = req.headers["sec-websocket-protocol"];
+	socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n${protocol ? `Sec-WebSocket-Protocol: ${protocol}\r\n` : ""}\r\n`);
+	socketsOpen.add(req.url);
+	socket.on("error", () => { });
+	socket.on("close", () => socketsOpen.delete(req.url));
+	socket.on("data", data => {
+		while (data.length >= 6) {
+			const size = data[1] & 127, mask = data.subarray(2, 6), text = Buffer.from(data.subarray(6, 6 + size).map((b, i) => b ^ mask[i % 4]));
+			if ((data[0] & 15) === 8) return socket.end(Buffer.from([0x88, 0]));
+			socket.write(Buffer.concat([Buffer.from([0x81, size]), text]));
+			data = data.subarray(6 + size);
+		}
+	});
 });
 await new Promise(r => server.listen(0, r));
 const origin = `http://localhost:${server.address().port}`;
@@ -444,7 +463,7 @@ const tests = {
 		let t;
 		for (const [device, platform, color, clock] of [["pixel8", "android", "rgb(255, 0, 0)", null], ["iphone16pro", "ios", "rgb(0, 0, 0)", "rgb(255, 255, 255)"]]) {
 			t = await open(`top-${platform}`, "/", { device, platform, scheme: "light", autoScheme: false, startMode: "compact" });
-			const f = await t.app(), top = t.page.getByTestId("top"), time = t.page.getByText("9:41");
+			const f = await t.app(), top = t.page.getByTestId("top"), time = t.page.getByText("9:41", { exact: true });
 			const css = (el, name) => el.evaluate((e, n) => getComputedStyle(e)[n], name);
 			const until = async (get, value, what) => { for (let i = 0; i < 40; i++) { if (await get() === value) return; await t.page.waitForTimeout(50); } assert.equal(await get(), value, `${platform}: ${what}`); };
 			await f.waitForFunction(() => window.Telegram?.WebApp.isExpanded === false);
@@ -931,7 +950,7 @@ const tests = {
 	async "поворот и его блокировка"() {
 		const t = await open("rotate", "/", { device: "pixel8", platform: "android" });
 		const f = await t.app();
-		const rotate = t.page.getByRole("button", { name: "Повернуть" }), clock = t.page.getByText("9:41");
+		const rotate = t.page.getByRole("button", { name: "Повернуть" }), clock = t.page.getByText("9:41", { exact: true });
 		const screen = async () => { const b = await t.page.getByTestId("device").boundingBox(); return b.width > b.height ? "лёжа" : "стоя"; };
 		const size = w => f.waitForFunction(v => innerWidth === v, w);
 		await size(412);
@@ -1115,6 +1134,95 @@ const tests = {
 		// Кривой код из теста панель не роняет
 		await t.page.evaluate(() => window.telegramEmulator.host.setSettings({ lang: "en_US" }));
 		await t.page.waitForTimeout(100); assert.equal(await lang.inputValue(), "en_US");
+		return t;
+	},
+	async "плохая сеть"() {
+		const t = await open("network"), f = await t.app();
+		const internet = t.page.getByRole("combobox", { name: "Интернет" });
+		await t.page.getByRole("tab", { name: "Устройство" }).click();
+		await f.evaluate(() => {
+			window.log = [];
+			for (const type of ["online", "offline"]) addEventListener(type, () => log.push(type));
+			window.xhr = (url, done = "loadend") => new Promise(ok => {
+				const x = new XMLHttpRequest(), seen = [];
+				for (const type of ["load", "error", "abort", "loadend"]) x["on" + type] = () => { seen.push(type); if (type === done) ok([seen.join(), x.status, x.readyState]); };
+				x.open("GET", url); x.send(); window.lastXhr = x;
+			});
+			window.ws = new WebSocket(`ws://${location.host}/ws`); window.dev = new WebSocket(`ws://${location.host}/dev`, "vite-hmr");
+			ws.onmessage = e => log.push("ws:" + e.data); ws.onerror = () => log.push("ws error"); ws.onclose = e => log.push(`ws close ${e.code} ${e.wasClean} ${ws.readyState}`);
+			dev.onclose = () => log.push("dev close");
+			return Promise.all([ws, dev].map(s => new Promise(ok => s.addEventListener("open", ok))));
+		});
+		const log = () => f.evaluate(() => log.splice(0));
+		const said = text => f.waitForFunction(x => log.includes(x), text);
+		assert.deepEqual(await f.evaluate(() => [ws instanceof WebSocket, WebSocket.OPEN, new XMLHttpRequest() instanceof XMLHttpRequest, navigator.onLine]), [true, 1, true, true]);
+		await f.evaluate(() => ws.send("a")); await said("ws:a");
+		assert.deepEqual(await f.evaluate(() => xhr("/ok")), ["load,loadend", 200, 4]);
+		assert.equal(await f.evaluate(() => fetch(new Request("/ok", { method: "POST", body: "x" })).then(r => r.status)), 200);
+		// Своя отмена приложения работает как раньше
+		assert.equal(await f.evaluate(() => { const c = new AbortController(); setTimeout(() => c.abort(), 50); return fetch("/hang", { signal: c.signal }).catch(e => e.name); }), "AbortError");
+		assert.deepEqual(await f.evaluate(() => { const p = xhr("/hang"); setTimeout(() => lastXhr.abort(), 50); return p; }), ["abort,loadend", 0, 4]);
+		await log();
+
+		// Пропал интернет: обрываются и начатые запросы, и соединение
+		await f.evaluate(() => { window.started = [fetch("/hang").catch(e => `${e.name}: ${e.message}`), xhr("/hang")]; });
+		await internet.selectOption("offline"); await said("ws close 1006 false 3");
+		assert.deepEqual(await log(), ["offline", "ws error", "ws close 1006 false 3"]);
+		assert.deepEqual(await f.evaluate(() => Promise.all(started)), ["TypeError: Load failed", ["error,loadend", 0, 4]]);
+		assert.deepEqual(await f.evaluate(async () => [navigator.onLine, await fetch("/ok").catch(e => e.message), await xhr("/ok"), await fetch("data:,hi").then(r => r.text()),
+			await new Promise(ok => { const s = new WebSocket(`ws://${location.host}/late`); s.onclose = e => ok([e.code, s.url.endsWith("/late")]); }),
+			await new Promise(ok => { const i = new Image(); i.onload = () => ok("загрузилась"); i.onerror = () => ok("нет"); i.src = "/own.png?" + Math.random(); })]),
+		[false, "Load failed", ["error,loadend", 0, 4], "hi", [1006, true], "нет"]);
+		assert.ok(!socketsOpen.has("/ws") && !socketsOpen.has("/late") && socketsOpen.has("/dev"), "сервер тоже видит обрыв, а обновление кода живёт");
+		await t.page.getByText("100%", { exact: true }).waitFor();
+
+		await internet.selectOption("online"); await said("online"); await log();
+		assert.equal(await f.evaluate(() => fetch("/ok").then(r => r.status)), 200);
+		await f.evaluate(() => { window.ws = new WebSocket(`ws://${location.host}/again`); ws.onmessage = e => log.push(e.data); return new Promise(ok => { ws.onopen = ok; }); });
+
+		// Медленно: ответы идут 2 секунды, порядок сообщений не меняется и после ускорения
+		await internet.selectOption("slow");
+		const times = await f.evaluate(() => { const at = performance.now(), took = p => p.then(() => performance.now() - at); return Promise.all([took(fetch("/ok")), took(xhr("/ok"))]); });
+		assert.ok(times.every(ms => ms >= 1990 && ms < 4000), String(times));
+		await f.evaluate(() => { ws.send("1"); ws.send("2"); }); await t.page.waitForTimeout(300); assert.deepEqual(await log(), []);
+		await internet.selectOption("online"); await f.evaluate(() => ws.send("3"));
+		await said("3"); assert.deepEqual(await log(), ["1", "2", "3"]);
+		return t;
+	},
+	async "сон свёрнутого приложения"() {
+		const t = await open("sleep"), f = await t.app();
+		await t.page.getByRole("tab", { name: "Устройство" }).click();
+		await f.evaluate(() => {
+			window.log = [];
+			const app = Telegram.WebApp;
+			for (const type of ["activated", "deactivated", "themeChanged"]) app.onEvent(type, () => log.push(type));
+			document.addEventListener("visibilitychange", () => log.push(document.visibilityState));
+			window.ws = new WebSocket(`ws://${location.host}/sleep`); ws.onclose = e => log.push(`close ${e.code}`);
+			window.ticks = 0; setInterval(() => ticks++, 20);
+			return new Promise(ok => { ws.onopen = ok; });
+		});
+		const button = name => t.page.getByRole("tabpanel").or(t.page.locator("body")).first().getByRole("button", { name, exact: true }).first();
+		const log = () => f.evaluate(() => log.splice(0));
+		// Просто свернуть: всё работает дальше
+		await button("Свернуть").click(); await f.waitForFunction(() => log.includes("deactivated"));
+		const before = await f.evaluate(() => ticks); await t.page.waitForTimeout(200);
+		assert.ok(await f.evaluate(() => ticks) > before); assert.equal(await f.evaluate(() => ws.readyState), 1);
+		await button("Развернуть").click(); await f.waitForFunction(() => log.includes("activated")); await log();
+		// Со сном: таймеры стоят, соединение оборвано, узнаёт об этом приложение после пробуждения
+		await t.page.getByRole("checkbox", { name: "Свёрнутое приложение засыпает и теряет соединение" }).check();
+		await f.evaluate(() => { window.pending = fetch("/hang").catch(() => log.push("fetch failed")); setTimeout(() => log.push("timer"), 300); window.gone = setTimeout(() => log.push("cancelled"), 300); document.addEventListener("visibilitychange", () => { if (!document.hidden) clearTimeout(gone); }); });
+		await button("Свернуть").click();
+		await t.page.waitForTimeout(100);
+		const asleep = await f.evaluate(() => ticks);
+		await t.page.evaluate(() => window.telegramEmulator.host.setTheme("dark"));
+		await t.page.waitForTimeout(500);
+		assert.equal(await f.evaluate(() => ticks), asleep, "таймеры стоят"); assert.ok(!socketsOpen.has("/sleep"));
+		assert.deepEqual(await log(), ["deactivated", "hidden"]);
+		await button("Развернуть").click(); await f.evaluate(() => pending); await t.page.waitForTimeout(150);
+		const woke = await log();
+		assert.deepEqual([...woke].sort(), ["activated", "close 1006", "fetch failed", "themeChanged", "timer", "visible"].sort());
+		assert.equal(woke[0], "visible"); assert.ok(woke.indexOf("themeChanged") < woke.indexOf("activated"));
+		assert.ok(await f.evaluate(() => ticks) > asleep, "таймеры снова идут"); assert.equal(await f.evaluate(() => fetch("/ok").then(r => r.status)), 200);
 		return t;
 	},
 	async "эмодзи на клавиатуре"() {

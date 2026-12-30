@@ -37,6 +37,12 @@ No display, for example on a server or in an AI agent's sandbox? Take a picture 
 npx telegram-mini-app-emulator --target http://localhost:5173 --screenshot app.png
 ```
 
+Pictures for several languages, devices and themes come from one command. Each one starts with clean storage and gets its own file, such as `shots/pixel8-de.png`:
+
+```bash
+npx telegram-mini-app-emulator --target http://localhost:5173 --language ru,de,fi --device pixel8,iphonese --screenshot shots
+```
+
 Run it with `--help` to see the options for the device, theme, language, bot name and start parameter.
 
 ## Test with Playwright
@@ -82,16 +88,34 @@ Run it with `npx playwright test`. Then test your own screens: `app` finds eleme
 
 | | |
 |---|---|
-| `telegram.open(path, options)` | Opens the app and returns `app`. Options: `device`, `theme`, `language`, `version`, `startParam`, `mode`, `user`, `botName`, `botToken`, `safeArea`, `contentSafeArea` |
+| `telegram.open(path, options)` | Opens the app and returns `app`. Options: `device`, `theme`, `language`, `version`, `startParam`, `mode`, `user`, `botName`, `botToken`, `safeArea`, `contentSafeArea`, `haptics` |
 | `telegram.mainButton`, `secondaryButton`, `backButton` | Telegram's buttons, as locators |
 | `telegram.pressBack()` | Presses Back. Fails if the app does not show the button |
 | `telegram.popup` | Popup, alert, confirm or permission request, as a locator |
 | `telegram.openKeyboard(field)`, `closeKeyboard()` | Taps the field and waits for the on-screen keyboard; hides it |
 | `telegram.setTheme()`, `setSafeArea()`, `setLandscape()` | Change the phone while the app is running. `setLandscape()` turns the phone, and an app that called `lockOrientation()` stays as it was |
+| `telegram.anotherUser(user?)` | A second phone with its own browser, storage and user. Has everything `telegram` has |
+| `telegram.minimize({ sleep })`, `restore()` | Minimizes the app and opens it again. With `sleep: true` timers stop, and requests and WebSockets are cut, as when the phone suspends the app |
+| `telegram.setOffline()`, `setNetwork("slow")` | No internet, or every request of the app waits 2 seconds. `setNetwork("online")` turns it back on |
+| `telegram.swipe(element, direction, options)` | A slow drag, or a quick flick with `flick: true`. Options: `distance`, `position` |
+| `telegram.screenshot({ path })` | A picture of the phone once the app has loaded and stopped moving. Pass `haptics: false` to `open()` to keep the vibration label out of it |
 | `telegram.events(name?)` | Messages between the app and Telegram, for example `web_app_trigger_haptic_feedback` |
 | `telegram.device` | The phone screen, for screenshots |
 
 Each test gets a clean browser. Calling `open()` again in the same test restarts the app and keeps its cloud storage.
+
+### Two users in one test
+
+```js
+test('a friend joins the game', async ({ telegram }) => {
+	await telegram.open('/');
+	const friend = await telegram.anotherUser({ first_name: 'Anna' });
+	const app = await friend.open('/', { startParam: 'game42' });
+	await expect(app.getByText('Your turn')).toBeVisible();
+});
+```
+
+If your backend checks `initData`, pass the same `botToken` to both `open()` calls.
 
 ## FAQ
 
@@ -142,6 +166,7 @@ Yes, [install the extension](https://chromewebstore.google.com/detail/glkioibfjj
 - **Works with any SDK.** `telegram-web-app.js`, `@tma.js/*` and others: nothing is replaced inside your app.
 - **Valid `initData`.** Signed with your bot token, for every way an app can be launched. You can also make it expired, break its signature or edit any field.
 - **Awkward cases on demand.** Denied permissions, failed payments, old Mini Apps versions, a new phone, a missing sensor.
+- **Bad network and sleep.** Turn the internet off, slow it down, or let a minimized app fall asleep and lose its connection, from the panel or from a test.
 - **Real client rules.** For example, links open only after a tap, as in Telegram for Android and iOS.
 - **A console inside the app.** Runs JavaScript in the app's context, with logs, errors, protocol events, completion and short docs for Telegram methods.
 - **Devices.** iPhone, Pixel, Galaxy and Poco with their frames, plus Telegram Desktop, macOS, Web A and Web K. Rotation, rotation lock, theme, any of the 79 languages Telegram is translated into, with regional formats where Chrome knows them, and a working on-screen keyboard with emoji.
@@ -171,7 +196,10 @@ The emulator covers the protocol between your app and Telegram: buttons, popups,
 - The main button appears immediately when launched from the attachment menu, without waiting for the first tap.
 - `window.top` still points to the emulator, because the browser does not allow overriding it.
 - Chrome cannot format dates and numbers in some languages, for example Belarusian or Georgian. The language code is still correct.
-- Web Workers see Chrome's own language, not the emulated one.
+- Web Workers see Chrome's own language, not the emulated one. They also keep working when the app sleeps or is offline, and so do service workers, WebRTC and `EventSource` connections that are already open.
+- A slow network delays `fetch`, `XMLHttpRequest` and WebSocket messages, not images and scripts. Without internet, the extension blocks images and scripts only from sites it has access to.
+- Without internet, requests fail even if a service worker could answer from its cache. The hot reload connections of Vite and Next.js are left alone.
+- `telegram.swipe()` moves the mouse, so an app that listens only to `touchstart` does not react.
 - If a site's CSP forbids `eval`, console commands do not run.
 - User-Agent and language headers are changed only for requests to sites the extension has access to.
 

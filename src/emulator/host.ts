@@ -1,5 +1,6 @@
 import { BotEvent, checkout, checkoutQuery, DEFAULT_PROXY, deliver, getRecord, isToken, linked, listen, localName, nameLang, proxyBase, totalAmount, userMessage } from "./bot";
-import { applyNetworkRules, hasAccess, registerBridge, requestAccess } from "./network";
+import type { Network } from "../conditions";
+import { applyNetworkRules, applyOffline, hasAccess, registerBridge, requestAccess } from "./network";
 import { buildContact, buildLaunchUrl, cleanUrl, LaunchMode } from "./launch";
 import type { Field, FromApp, Level, ToApp, Value } from "../console";
 import { DEVICES, isMobile, isWeb, METHOD_SINCE, Scheme, Theme, themeFor, userAgent, versionAtLeast } from "./presets";
@@ -33,6 +34,8 @@ export interface Settings {
 	emulateUA: boolean;
 	performance: "LOW" | "AVERAGE" | "HIGH";
 	homeScreenUnknown: boolean;
+	/** Свёрнутое приложение засыпает: таймеры стоят, соединения оборваны */
+	sleepMinimized: boolean;
 	originGuard: boolean;
 	botName: string;
 	/** Имя, полученное из Telegram. Если botName другое, его вписали руками */
@@ -75,7 +78,7 @@ const systemScheme = (): Scheme => systemDark.matches ? "dark" : "light";
 
 const DEFAULTS: Settings = {
 	device: "iphone16pro", platform: "ios", version: "10.1", scheme: systemScheme(), autoScheme: true, colors: { light: {}, dark: {} },
-	landscape: false, rotationLock: false, tilted: false, lang: "", navigation: "gestures", frame: true, autoKeyboard: true, startMode: "auto", emulateUA: true, performance: "HIGH", homeScreenUnknown: false, originGuard: true,
+	landscape: false, rotationLock: false, tilted: false, lang: "", navigation: "gestures", frame: true, autoKeyboard: true, startMode: "auto", emulateUA: true, performance: "HIGH", homeScreenUnknown: false, sleepMinimized: false, originGuard: true,
 	botName: "Test Bot", botNameAuto: "", botUsername: "test_bot", botToken: "", botId: "123456789", botInline: true,
 	delivery: DEFAULT_PROXY ? "proxy" : "off", proxyUrl: "", webhookUrl: "", webhookSecret: "",
 	user: { id: 99281932, first_name: tr("Иван"), last_name: tr("Петров"), username: "ivan_petrov", language_code: RU ? "ru" : "en", is_premium: false, photo_url: "" },
@@ -179,6 +182,7 @@ const newRuntime = () => ({
 	/** Доступ к камере или микрофону выдан, но заработает после перезагрузки (Telegram Web) */
 	mediaReload: false,
 	minimized: false,
+	asleep: false,
 	expanded: true,
 	fullscreen: false,
 	/** Высота шторки во время перетаскивания */
@@ -235,6 +239,10 @@ class Host {
 	orientation = { alpha: 0, beta: 45, gamma: 0 };
 	/** Отступы, заданные из теста вместо отступов устройства */
 	insets: { safe?: Partial<Insets>; content?: Partial<Insets> } = {};
+	/** Сеть телефона. Не сохраняется: после перезагрузки эмулятора интернет снова есть */
+	network: Network = "online";
+	/** Показывать ли подпись вибрации: на снимках из тестов она мешает */
+	haptics = true;
 	frame: HTMLIFrameElement | null = null;
 	/** "ok", текст ошибки или "", пока связи с прокси нет */
 	botLink = "";
@@ -486,6 +494,7 @@ class Host {
 		try {
 			await registerBridge();
 			await applyNetworkRules(s.platform, ua, s.lang);
+			await applyOffline(this.network === "offline");
 		} catch (e) {
 			this.note("network_rules_failed", String(e), true);
 		}
@@ -494,7 +503,7 @@ class Host {
 		this.rt = {
 			...newRuntime(),
 			open: true, src, launch,
-			frameName: "tg-emulator:" + JSON.stringify({ launch: `${Date.now()}-${launch}`, proxy: !isWeb(s.platform), ua, phone: isMobile(s.platform) ? s.platform : undefined, font: phoneFont(s.platform), lang: s.lang || undefined, ru: RU }),
+			frameName: "tg-emulator:" + JSON.stringify({ launch: `${Date.now()}-${launch}`, proxy: !isWeb(s.platform), ua, phone: isMobile(s.platform) ? s.platform : undefined, font: phoneFont(s.platform), lang: s.lang || undefined, ru: RU, network: this.network }),
 			expanded: !isMobile(s.platform) || !this.opensCompact,
 			fullscreen: s.startMode === "fullscreen",
 			launchKey: this.launchKey(),
@@ -556,11 +565,31 @@ class Host {
 		this.setMinimized(true);
 	}
 
-	setMinimized(minimized: boolean) {
+	setMinimized(minimized: boolean, sleep = this.settings.sleepMinimized) {
 		if (this.rt.minimized === minimized) return;
+		if (this.rt.asleep) {
+			this.rt.asleep = false;
+			this.sendConditions();
+		}
 		this.set({ minimized });
 		if (versionAtLeast(this.settings.version, "8.0")) this.emit("visibility_changed", { is_visible: !minimized });
+		// Засыпает после события: приложение успевает сохранить данные
+		if (minimized && sleep) {
+			this.set({ asleep: true });
+			this.sendConditions();
+		}
 	}
+
+	async setNetwork(network: Network) {
+		if (this.network === network) return;
+		this.network = network;
+		this.sendConditions();
+		this.note("network", network);
+		this.changed();
+		await applyOffline(network === "offline");
+	}
+
+	private sendConditions() { this.toApp({ conditions: { network: this.network, asleep: this.rt.asleep } }); }
 
 	setInsets(insets: Host["insets"]) {
 		this.insets = { ...this.insets, ...insets };
@@ -737,7 +766,11 @@ class Host {
 	}
 
 	private fromApp(m: FromApp) {
-		if ("hello" in m) this.set({ bridge: m.hello });
+		if ("hello" in m) {
+			this.set({ bridge: m.hello });
+			// Приложение перезагрузило страницу само, а сеть за это время могла измениться
+			if (!this.stale) this.sendConditions();
+		}
 		else if ("log" in m) this.print("log", m.log, m.args);
 		else if ("started" in m) { clearTimeout(this.silent.get(m.started)); this.silent.delete(m.started); }
 		else if ("result" in m) this.print("res", m.ok ? "log" : "error", [m.value]);
@@ -1242,7 +1275,7 @@ class Host {
 		this.stopSensor(name);
 		if (name === "gyroscope") this.lastOrientation = { ...this.orientation, t: Date.now() };
 		const rate = Math.min(1000, Math.max(20, Number(p.refresh_rate) || 1000));
-		const tick = () => this.emit(`${name}_changed`, this.readSensor(name, !!p.need_absolute));
+		const tick = () => { if (!this.rt.asleep) this.emit(`${name}_changed`, this.readSensor(name, !!p.need_absolute)); };
 		this.sensorTimers.set(name, window.setInterval(tick, rate));
 		this.emit(`${name}_started`);
 		tick();

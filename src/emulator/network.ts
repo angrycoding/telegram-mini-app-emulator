@@ -29,7 +29,7 @@ export const applyNetworkRules = async (platform: Platform, ua?: string, lang?: 
 	const tab = await chrome.tabs.getCurrent();
 	if (!tab?.id) return;
 	const tabIds = [tab.id];
-	const old = (await chrome.declarativeNetRequest.getSessionRules()).filter(r => r.condition.tabIds?.includes(tabIds[0]));
+	const old = (await chrome.declarativeNetRequest.getSessionRules()).filter(r => r.condition.tabIds?.includes(tabIds[0]) && r.action.type !== "block");
 	// Случайная база: id вкладок доходят до int32, а правила других вкладок задевать нельзя
 	const base = Math.floor(Math.random() * 2e9);
 	const rules: Rule[] = [];
@@ -67,4 +67,26 @@ export const applyNetworkRules = async (platform: Platform, ua?: string, lang?: 
 		});
 	}
 	await chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: old.map(r => r.id), addRules: rules });
+};
+
+/**
+ * Нет интернета: картинки, скрипты и переходы. Запросы самого приложения обрывает мост (conditions.ts),
+ * он работает и там, где у расширения нет доступа к сайту.
+ */
+export const applyOffline = async (offline: boolean) => {
+	const tab = await chrome.tabs.getCurrent();
+	if (!tab?.id) return;
+	const tabIds = [tab.id], action = { type: "block" as chrome.declarativeNetRequest.RuleActionType };
+	const old = (await chrome.declarativeNetRequest.getSessionRules()).filter(r => r.condition.tabIds?.includes(tabIds[0]) && r.action.type === "block");
+	if (!offline && !old.length) return;
+	const base = Math.floor(Math.random() * 2e9);
+	const types = (...t: string[]) => t as chrome.declarativeNetRequest.ResourceType[];
+	await chrome.declarativeNetRequest.updateSessionRules({
+		removeRuleIds: old.map(r => r.id),
+		addRules: offline ? [
+			{ id: base + 1, action, condition: { tabIds, resourceTypes: types("sub_frame") } },
+			// Сам эмулятор остаётся в сети: ему нужен Bot API
+			{ id: base + 2, action, condition: { tabIds, excludedInitiatorDomains: [chrome.runtime.id], resourceTypes: types("script", "stylesheet", "image", "font", "xmlhttprequest", "media", "ping", "other") } },
+		] : [],
+	});
 };

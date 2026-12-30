@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 import { homedir } from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { SetupError, launch, openApp, tempDir } from "./emulator.js";
+import { SetupError, capture, launch, openApp, tempDir } from "./emulator.js";
 
 const NAME = "telegram-mini-app-emulator";
 const HELP = `Unofficial Telegram Mini App emulator
@@ -21,7 +21,9 @@ Options
   --language <code>    Language of the phone and the user, for example de-DE
   --bot-name <text>    Name in the header, "Test Bot" by default
   --start-param <text> Open as a direct link with ?startapp=<text>
-  --screenshot <file>  Save a picture of the app and exit. Works without a display
+  --screenshot <file>  Save a picture of the app and exit. Works without a display.
+                       With several languages, devices or themes, name a folder:
+                       --language ru,de --device pixel8,iphonese --screenshot shots
   --fresh              Start without the saved settings and storage
   --version, --help
 
@@ -59,6 +61,19 @@ const installBrowser = () => {
 	if (spawnSync(process.execPath, [playwright, "install", "chromium"], { stdio: "inherit" }).status !== 0) throw new SetupError("Chromium was not installed. Try it by hand: npx playwright install chromium");
 };
 
+/** The next picture of a series must not see what the app saved during the previous one, for example the chosen language */
+const fresh = async (context, home, origin) => {
+	const old = context.pages(), page = await context.newPage();
+	for (const tab of old) await tab.close();
+	const cdp = await context.newCDPSession(page);
+	await cdp.send("Storage.clearDataForOrigin", { origin, storageTypes: "all" });
+	await cdp.detach();
+	await context.clearCookies();
+	await page.goto(home);
+	await page.evaluate(() => Promise.all([chrome.storage.local.clear(), chrome.storage.session.clear()]));
+	return page;
+};
+
 const main = async () => {
 	let parsed;
 	try {
@@ -79,7 +94,14 @@ const main = async () => {
 
 	const raw = values.target ?? positionals[0];
 	if (!raw) throw new SetupError(`Tell the emulator where your app runs:\n  npx ${NAME} --target http://localhost:5173`);
-	if (values.theme && !["light", "dark"].includes(values.theme)) throw new SetupError(`Unknown theme "${values.theme}". Use light or dark.`);
+	const list = name => [...new Set((values[name] ?? "").split(",").map(v => v.trim()).filter(Boolean))];
+	const devices = list("device"), languages = list("language"), themes = list("theme");
+	for (const theme of themes) if (!["light", "dark"].includes(theme)) throw new SetupError(`Unknown theme "${theme}". Use light or dark.`);
+	const orDefault = options => options.length ? options : [undefined];
+	const shots = orDefault(devices).flatMap(device => orDefault(languages).flatMap(language => orDefault(themes).map(theme => ({ device, language, theme }))));
+	const series = shots.length > 1;
+	if (series && !values.screenshot) throw new SetupError("Several devices, languages or themes work only for pictures. Add --screenshot and a folder, for example --screenshot shots");
+	if (series && /\.(png|jpe?g)$/i.test(values.screenshot)) throw new SetupError(`${shots.length} pictures need a folder, not a file. For example --screenshot shots`);
 	let target;
 	try {
 		target = new URL(/^https?:\/\//.test(raw) ? raw : `http://${raw}`);
@@ -107,15 +129,26 @@ const main = async () => {
 		const { context, home } = session;
 		const page = context.pages()[0] ?? await context.newPage();
 		const closed = new Promise(done => context.once("close", done));
-		await openApp(page, home, target.href, { device: values.device, theme: values.theme, language: values.language, startParam: values["start-param"], botName: values["bot-name"] });
+		const common = { startParam: values["start-param"], botName: values["bot-name"] };
 		if (values.screenshot) {
-			// Telegram covers the app until it calls ready() or finishes loading
-			await page.getByTestId("splash").waitFor({ state: "detached", timeout: 20_000 })
-				.catch(() => console.error("The app is still loading after 20 seconds, so the picture shows the loading screen. Does it call Telegram.WebApp.ready()?"));
-			await page.waitForTimeout(1000);
-			await page.locator('[data-testid="device"]').screenshot({ path: values.screenshot });
-			return console.log(`Saved ${path.resolve(values.screenshot)}`);
+			if (series) {
+				await page.goto(home);
+				const known = await page.evaluate(() => Object.keys(window.telegramEmulator.devices));
+				const wrong = devices.find(device => !known.includes(device));
+				if (wrong) throw new SetupError(`Unknown device "${wrong}". Use one of: ${known.join(", ")}`);
+			}
+			for (const [i, shot] of shots.entries()) {
+				const name = Object.values(shot).filter(Boolean).join("-").replace(/[^\w.-]/g, "_");
+				const file = path.resolve(values.screenshot, series ? `${name}.png` : "");
+				const tab = i ? await fresh(context, home, target.origin) : page;
+				await openApp(tab, home, target.href, { ...common, ...shot, haptics: false });
+				await tab.waitForTimeout(500);
+				await capture(tab, { path: file });
+				console.log(`Saved ${file}`);
+			}
+			return;
 		}
+		await openApp(page, home, target.href, { ...common, ...shots[0] });
 		console.log(`Emulator:  ${home}?url=${encodeURIComponent(target.href)}\nYour app:  ${target.href}\n
 The emulator is open in a separate Chromium window; its address works only there.
   - Change the device, theme, language and launch data on the right.

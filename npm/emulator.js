@@ -87,7 +87,10 @@ export const openApp = async (page, home, url, options = {}, timeout = 15_000) =
 		await chrome.storage.local.set({ [key]: patch });
 		if (options.botToken !== undefined) await chrome.storage.session.set({ [key.replace("settings:", "secret:")]: { botToken: options.botToken, webhookSecret: "" } });
 		host.insets = { safe: options.safeArea, content: options.contentSafeArea };
+		host.haptics = options.haptics !== false;
 		host.log = [];
+		// A new launch starts with a connection, whatever the previous one ended with
+		await host.setNetwork("online");
 		await host.openUrl(url);
 	}, { url, options, names: SETTINGS }).catch(error => {
 		const known = /Unknown device .*/.exec(error.message);
@@ -99,4 +102,32 @@ export const openApp = async (page, home, url, options = {}, timeout = 15_000) =
 		throw new SetupError(`${url} opened, but it never talked to Telegram. Check that the page loads the SDK before your code: `
 			+ `<script src="https://telegram.org/js/telegram-web-app.js"></script>`);
 	}
+};
+
+/**
+ * A picture of the phone once it has stopped moving: the loading screen is gone and three frames in a row are the same.
+ * Something that never stops, for example a counter, is photographed when the time runs out.
+ */
+export const capture = async (page, { path: file, timeout = 5000, loading = 20_000 } = {}) => {
+	// Telegram covers the app until it calls ready() or finishes loading
+	await page.getByTestId("splash").waitFor({ state: "detached", timeout: loading })
+		.catch(() => console.warn(`The app is still loading after ${loading / 1000} seconds, so the picture shows the loading screen. Does it call Telegram.WebApp.ready()?`));
+	const shoot = () => page.getByTestId("device").screenshot({ animations: "disabled", type: /\.jpe?g$/i.test(file ?? "") ? "jpeg" : "png" });
+	const end = Date.now() + timeout;
+	let picture = await shoot(), same = 1;
+	while (same < 3) {
+		if (Date.now() > end) {
+			console.warn(`The screen was still changing after ${timeout / 1000} seconds, so the picture shows it in motion.`);
+			break;
+		}
+		await page.waitForTimeout(100);
+		const next = await shoot();
+		same = next.equals(picture) ? same + 1 : 1;
+		picture = next;
+	}
+	if (file) {
+		mkdirSync(path.dirname(path.resolve(file)), { recursive: true });
+		writeFileSync(file, picture);
+	}
+	return picture;
 };

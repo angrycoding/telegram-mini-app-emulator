@@ -1,3 +1,5 @@
+import type { Conditions } from "./conditions";
+
 /** Снимок значения из приложения: сами объекты через границу фрейма не передать */
 export interface Value {
 	t: "str" | "prim" | "fn" | "obj" | "arr" | "err" | "el";
@@ -27,4 +29,4 @@ export type FromApp =
 	| { serverless: number; name: string; input: unknown }
 	| { serverlessMissing: string };
 /** Эмулятор → мост */
-export type ToApp = { run: number; code: string } | { complete: number; path: string; prefix: string } | { key: string; android: boolean } | { blur: true } | { serverless: number; status?: number; body?: string };
+export type ToApp = { conditions: Conditions } | { run: number; code: string } | { complete: number; path: string; prefix: string } | { key: string; android: boolean } | { blur: true } | { serverless: number; status?: number; body?: string };

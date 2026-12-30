@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { exec, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -121,6 +121,126 @@ const slowScreenshot = async dir => {
 	}
 };
 
+/** Второй телефон, сворачивание, сеть, жесты и снимки из теста */
+const PHONE = `import { readFileSync } from 'node:fs';
+import { expect, test } from 'telegram-mini-app-emulator/playwright';
+
+// Три браузера сразу: на медленной машине это дольше обычных 30 секунд
+test.describe.configure({ timeout: 90_000 });
+
+test('two users with their own storage', async ({ telegram }) => {
+	const me = await telegram.open('/', { device: 'pixel8' });
+	const friend = await telegram.anotherUser({ first_name: 'Anna' }), third = await telegram.anotherUser();
+	const theirs = await friend.open('/', { startParam: 'game42', device: 'iphonese' });
+	const others = await third.open('/', { user: { first_name: 'Bob' } });
+	const state = (app: typeof me) => app.locator('body').evaluate(() => {
+		const { user, start_param } = (window as any).Telegram.WebApp.initDataUnsafe;
+		return { id: user.id, name: user.first_name, start: start_param, saved: localStorage.getItem('who') };
+	});
+	await me.locator('body').evaluate(() => localStorage.setItem('who', 'me'));
+	const [a, b, c] = [await state(me), await state(theirs), await state(others)];
+	expect(a.saved).toBe('me');
+	expect(b).toMatchObject({ name: 'Anna', start: 'game42', saved: null });
+	expect(c).toMatchObject({ name: 'Bob', saved: null });
+	expect(new Set([a.id, b.id, c.id]).size).toBe(3);
+});
+
+test('minimize, sleep and network', async ({ telegram }) => {
+	await expect(telegram.minimize()).rejects.toThrow('telegram.open()');
+	const app = await telegram.open('/'), body = app.locator('body');
+	await body.evaluate(() => { (window as any).ticks = 0; setInterval(() => (window as any).ticks++, 20); });
+	const ticks = () => body.evaluate(() => (window as any).ticks as number);
+	const active = () => body.evaluate(() => (window as any).Telegram.WebApp.isActive as boolean);
+	await telegram.minimize();
+	await expect.poll(active).toBe(false);
+	const before = await ticks();
+	await expect.poll(ticks).toBeGreaterThan(before);
+	await telegram.restore();
+	await expect.poll(active).toBe(true);
+	await telegram.minimize({ sleep: true });
+	await telegram.page.waitForTimeout(100);
+	const asleep = await ticks();
+	await telegram.page.waitForTimeout(200);
+	expect(await ticks()).toBe(asleep);
+	await telegram.restore();
+	await expect.poll(ticks).toBeGreaterThan(asleep);
+
+	const load = () => body.evaluate(async () => { const at = Date.now(); return fetch('/').then(() => Date.now() - at, () => -1); });
+	await telegram.setOffline();
+	expect(await load()).toBe(-1);
+	await telegram.setNetwork('slow');
+	expect(await load()).toBeGreaterThan(1900);
+	await telegram.setOffline();
+	await telegram.open('/');
+	expect(await load()).toBeGreaterThanOrEqual(0);
+});
+
+test('swipe and screenshot', async ({ telegram }, info) => {
+	const app = await telegram.open('/', { haptics: false }), body = app.locator('body');
+	await body.evaluate(el => {
+		el.innerHTML = '<div id="box" style="width:200px;height:200px;margin:150px 60px;background:red"></div>';
+		const box = document.getElementById('box')!, moves: PointerEvent[] = [];
+		box.onpointerdown = e => { moves.length = 0; moves.push(e); box.setPointerCapture(e.pointerId); };
+		box.onpointermove = e => { if (e.buttons) moves.push(e); };
+		box.onpointerup = e => {
+			const near = moves.filter(m => e.timeStamp - m.timeStamp < 100), first = near[0] ?? e, start = moves[0];
+			(window as any).swipe = { dx: Math.round(e.clientX - start.clientX), dy: Math.round(e.clientY - start.clientY), moving: near.length > 1 && Math.hypot(e.clientX - first.clientX, e.clientY - first.clientY) > 20 };
+		};
+	});
+	const last = () => body.evaluate(() => (window as any).swipe);
+	await telegram.swipe(app.locator('#box'), 'down', { distance: 120 });
+	expect(await last()).toEqual({ dx: 0, dy: 120, moving: false });
+	await telegram.swipe(app.locator('#box'), 'left', { flick: true, distance: 90, position: { x: 150, y: 20 } });
+	expect(await last()).toEqual({ dx: -90, dy: 0, moving: true });
+
+	await body.evaluate(() => (window as any).Telegram.WebApp.HapticFeedback.impactOccurred('light'));
+	await expect.poll(async () => (await telegram.events('web_app_trigger_haptic_feedback')).length).toBe(1);
+	await expect(telegram.device.getByText('impact')).toHaveCount(0);
+
+	// The picture waits for a movement made by a script and equals the final state
+	const run = (ms: number) => body.evaluate((_, time) => {
+		const box = document.getElementById('box')!, start = performance.now();
+		const step = () => { const part = Math.min(1, (performance.now() - start) / time); box.style.translate = part * 100 + 'px'; if (part < 1) requestAnimationFrame(step); };
+		step();
+	}, ms);
+	await run(1500);
+	const file = info.outputPath('deep/shot.png'), shot = await telegram.screenshot({ path: file });
+	expect(await body.evaluate(() => document.getElementById('box')!.style.translate)).toBe('100px');
+	expect(shot.equals(await telegram.screenshot())).toBe(true);
+	expect(readFileSync(file).equals(shot)).toBe(true);
+	// Endless movement: the limit ends the wait
+	await run(60_000);
+	const at = Date.now();
+	await telegram.screenshot({ timeout: 800 });
+	expect(Date.now() - at).toBeLessThan(4000);
+});
+`;
+
+/** Серия снимков одной командой. Приложение запоминает язык, и следующий снимок не должен его увидеть */
+const series = async dir => {
+	const got = [];
+	const server = http.createServer((req, res) => {
+		if (req.url.startsWith("/got")) { got.push(decodeURIComponent(req.url.slice(5))); return res.end(); }
+		res.setHeader("content-type", "text/html").setHeader("set-cookie", "seen=1").end(`<!doctype html><script src="https://telegram.org/js/telegram-web-app.js"></script><h1 id="h"></h1><script>
+			const was = [localStorage.saved, sessionStorage.saved, "${req.headers.cookie ?? ""}"].filter(Boolean).join();
+			localStorage.saved = sessionStorage.saved = h.textContent = navigator.language;
+			fetch("/got?" + encodeURIComponent([Telegram.WebApp.initDataUnsafe.user.language_code, Telegram.WebApp.platform, Telegram.WebApp.colorScheme, was || "clean"].join(" ")));
+		</script>`);
+	});
+	await new Promise(done => server.listen(0, done));
+	const command = `npx telegram-mini-app-emulator --target http://localhost:${server.address().port}`;
+	try {
+		await shell(dir, `${command} --language ru,de --device pixel8,iphonese --theme dark --screenshot shots`);
+		assert.deepEqual(readdirSync(path.join(dir, "shots")).sort(), ["iphonese-de-dark.png", "iphonese-ru-dark.png", "pixel8-de-dark.png", "pixel8-ru-dark.png"]);
+		assert.deepEqual(got, ["ru android dark clean", "de android dark clean", "ru ios dark clean", "de ios dark clean"]);
+		await assert.rejects(shell(dir, `${command} --language ru,de`), /Add --screenshot/);
+		await assert.rejects(shell(dir, `${command} --language ru,de --screenshot a.png`), /need a folder/);
+		await assert.rejects(shell(dir, `${command} --device pixel8,nokia --screenshot bad`), /Unknown device "nokia"/);
+	} finally {
+		server.close(); server.closeAllConnections();
+	}
+};
+
 /** Чужое приложение и тест, скопированный из README */
 const example = async () => {
 	const dir = folder("example"), port = 20000 + process.pid % 20000;
@@ -134,6 +254,7 @@ const example = async () => {
 	writeFileSync(path.join(dir, "tests/rotation.spec.ts"), ROTATION);
 	writeFileSync(path.join(dir, "tests/bot-name.spec.ts"), BOT_NAME);
 	writeFileSync(path.join(dir, "tests/language.spec.ts"), LANGUAGE);
+	writeFileSync(path.join(dir, "tests/phone.spec.ts"), PHONE);
 	await shell(dir, "npm install -D telegram-mini-app-emulator @playwright/test && npx playwright install chromium");
 	console.log(await shell(dir, "npx playwright test"));
 	const app = spawn(process.execPath, ["serve.js"], { cwd: dir });
@@ -142,6 +263,7 @@ const example = async () => {
 		await shell(dir, `npx telegram-mini-app-emulator --target http://localhost:${port} --screenshot app.png`);
 		assert.ok(existsSync(path.join(dir, "app.png")));
 		await slowScreenshot(dir);
+		await series(dir);
 	} finally {
 		app.kill();
 	}

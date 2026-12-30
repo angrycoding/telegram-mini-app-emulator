@@ -250,13 +250,13 @@ const Device = ({ scale, radius }: { scale: number; radius: number | string }) =
 			{rt.sheets.length > 0 && <SheetView key={rt.sheets[0].id} sheet={rt.sheets[0]} />}
 
 			<Cutout />
-			{l.system.top > 0 && <div className={styles.status} style={{ height: l.system.top, color: statusColor, paddingLeft: l.system.left + 28, paddingRight: l.system.right + 28 }}><span>9:41</span><span>5G 100%</span></div>}
+			{l.system.top > 0 && <div className={styles.status} style={{ height: l.system.top, color: statusColor, paddingLeft: l.system.left + 28, paddingRight: l.system.right + 28 }}><span>9:41</span><span>{{ online: "5G ", slow: "E ", offline: "" }[host.network]}100%</span></div>}
 			{l.nav === "gestures" && shown && !l.keyboard && l.pad.bottom > 0 && <div className={styles.strip} style={{ height: l.pad.bottom, background: bar }} />}
 			{l.nav === "gestures" && <div className={clsx(styles.homeIndicator, s.platform === "android" && styles.androidIndicator)}
 				// Chrome неверно рисует backdrop-filter в повёрнутом блоке
 				style={l.tilted ? { backdropFilter: "none", background: l.pad.bottom ? navColor : onColor(l.bar ? bar : background) } : undefined} />}
 			{l.nav === "buttons" && <NavButtons color={navColor} background={strip} back={() => menu ? setMenu(false) : host.systemBack()} />}
-			{rt.haptic.n > 0 && <div key={`h${rt.haptic.n}`} className={styles.haptic}>{rt.haptic.kind}</div>}
+			{host.haptics && rt.haptic.n > 0 && <div key={`h${rt.haptic.n}`} className={styles.haptic}>{rt.haptic.kind}</div>}
 		</div>
 	);
 };

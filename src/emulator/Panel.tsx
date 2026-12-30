@@ -1,6 +1,7 @@
 import { useState } from "react";
 import clsx from "clsx";
 import { Data, host, Settings } from "./host";
+import type { Network } from "../conditions";
 import { DEVICES, VERSIONS } from "./presets";
 import { CheckBox, Field, Num, Select, set, Text } from "./controls";
 import BotTab from "./BotTab";
@@ -89,6 +90,9 @@ const DeviceTab = () => {
 		{s.platform === "android" && <Select label={tr("Класс производительности")} value={s.performance} options={["LOW", "AVERAGE", "HIGH"].map(v => [v, v])}
 			onChange={v => set({ performance: v as Settings["performance"] })} />}
 		<CheckBox label={tr("Статус ярлыка на главном экране неизвестен")} value={s.homeScreenUnknown} onChange={homeScreenUnknown => set({ homeScreenUnknown })} />
+		<Select label={tr("Интернет")} value={host.network} options={[["online", tr("включён")], ["slow", tr("медленный")], ["offline", tr("выключен")]]} onChange={v => host.setNetwork(v as Network)} />
+		{host.network === "slow" && <p className={styles.hint}>{tr("Запросы приложения ждут 2 секунды. Картинки и скрипты грузятся как обычно.")}</p>}
+		<CheckBox label={tr("Свёрнутое приложение засыпает и теряет соединение")} value={s.sleepMinimized} onChange={sleepMinimized => set({ sleepMinimized })} />
 		<h3>{tr("Действия")}</h3>
 		<div className={styles.row}>
 			<button disabled={!rt.open} onClick={() => host.setMinimized(!rt.minimized)}>{rt.minimized ? tr("Развернуть") : tr("Свернуть")}</button>

@@ -2,6 +2,16 @@
 
 All notable changes to the npm package and the Chrome extension. Both share one version number. The Chrome Web Store may lag behind npm because of its review.
 
+## 2.1.0 (2026-12-30)
+
+- `telegram.anotherUser()` opens a second phone in the same test, with its own user and storage.
+- `telegram.minimize()` and `restore()`. With `sleep: true` the app is suspended as on a phone: timers stop, requests and WebSockets are cut. The panel has the same setting.
+- Bad network: no internet or a slow one, in the panel and as `telegram.setOffline()` and `setNetwork()`.
+- `telegram.swipe()`: a slow drag or a quick flick.
+- `telegram.screenshot()` waits until the app has loaded and stopped moving.
+- `haptics: false` in `telegram.open()` hides the vibration label. The `--screenshot` command always hides it.
+- `--device`, `--language` and `--theme` accept lists, and `--screenshot` then saves all the pictures into a folder.
+
 ## 2.0.12 (2026-12-30)
 
 - New `--bot-name` option of the command: the name in the header, for example for screenshots.

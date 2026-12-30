@@ -11,6 +11,25 @@ export interface Insets {
 	right?: number;
 }
 
+export interface User {
+	id?: number;
+	first_name?: string;
+	last_name?: string;
+	username?: string;
+	language_code?: string;
+	is_premium?: boolean;
+	photo_url?: string;
+}
+
+export interface SwipeOptions {
+	/** Pixels. Default: 200 */
+	distance?: number;
+	/** true: a quick flick. Default: a slow drag that stops before the finger is lifted */
+	flick?: boolean;
+	/** Where to start inside the element. Default: its center */
+	position?: { x: number; y: number };
+}
+
 export interface OpenOptions {
 	/** Phone or desktop client. Default: iphone16pro */
 	device?: DeviceName;
@@ -25,7 +44,7 @@ export interface OpenOptions {
 	/** Default: expanded */
 	mode?: "auto" | "compact" | "expanded" | "fullscreen";
 	/** Fields of initDataUnsafe.user to change */
-	user?: { id?: number; first_name?: string; last_name?: string; username?: string; language_code?: string; is_premium?: boolean; photo_url?: string };
+	user?: User;
 	/** Name of the bot in the header. Telegram takes it from the bot, not from the page title */
 	botName?: string;
 	/** Signs initData, so that your backend accepts it. Use a test bot */
@@ -34,6 +53,8 @@ export interface OpenOptions {
 	safeArea?: Insets;
 	/** Replaces Telegram.WebApp.contentSafeAreaInset */
 	contentSafeArea?: Insets;
+	/** false hides the label that shows vibration, for example "impact: light". Default: true */
+	haptics?: boolean;
 }
 
 export interface TelegramEvent {
@@ -64,6 +85,20 @@ export interface Telegram {
 	pressBack(): Promise<void>;
 	/** Closes the app like the user does */
 	close(): Promise<void>;
+	/** A second phone with its own browser, storage and user, for games, chats and shared documents. Closed after the test */
+	anotherUser(user?: User): Promise<Telegram>;
+	/** Minimizes the app. With sleep, it behaves as when the phone suspends it: timers stop, requests and WebSockets are cut */
+	minimize(options?: { sleep?: boolean }): Promise<void>;
+	/** Opens the minimized app again and wakes it up */
+	restore(): Promise<void>;
+	/** "slow" makes every request of the app wait 2 seconds. open() turns the network back on */
+	setNetwork(network: "online" | "slow" | "offline"): Promise<void>;
+	/** Short for setNetwork("offline") and setNetwork("online") */
+	setOffline(on?: boolean): Promise<void>;
+	/** Drags with the mouse, starting from the element */
+	swipe(target: Locator, direction: "up" | "down" | "left" | "right", options?: SwipeOptions): Promise<void>;
+	/** Waits until the app has loaded and the screen has stopped changing, up to timeout (5 seconds by default) */
+	screenshot(options?: { path?: string; timeout?: number }): Promise<Buffer>;
 	setTheme(theme: "light" | "dark" | "system"): Promise<void>;
 	/** Turns the phone. If the app or the phone has locked the orientation, the app stays as it was, like on a real phone */
 	setLandscape(on?: boolean): Promise<void>;

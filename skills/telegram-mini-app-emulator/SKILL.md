@@ -26,7 +26,7 @@ Start the app's dev server first. Works without a display:
 npx telegram-mini-app-emulator --target http://localhost:5173 --screenshot app.png
 ```
 
-Options: `--device pixel8`, `--theme dark`, `--language de-DE`, `--bot-name "My App"`, `--start-param promo`. Without `--screenshot` it opens a window for the user and keeps running.
+Options: `--device pixel8`, `--theme dark`, `--language de-DE`, `--bot-name "My App"`, `--start-param promo`. With several values, for example `--language ru,de --device pixel8,iphonese`, `--screenshot` takes a folder. Without `--screenshot` it opens a window for the user and keeps running.
 
 ## Test the app
 
@@ -48,7 +48,7 @@ test('Back returns to the list', async ({ telegram }) => {
 });
 ```
 
-Also available: `mainButton`, `secondaryButton`, `popup`, `openKeyboard(field)`, `closeKeyboard()`, `setTheme()`, `setSafeArea()`, `setLandscape()`, `events(name?)`. Types are in `node_modules/telegram-mini-app-emulator/npm/playwright.d.ts`.
+Also available: `mainButton`, `secondaryButton`, `popup`, `openKeyboard(field)`, `closeKeyboard()`, `setTheme()`, `setSafeArea()`, `setLandscape()`, `events(name?)`, `anotherUser(user?)` for a second phone, `minimize({ sleep: true })` and `restore()`, `setOffline()`, `setNetwork('slow')`, `swipe(element, 'down', { flick: true })`, `screenshot({ path })`. Types are in `node_modules/telegram-mini-app-emulator/npm/playwright.d.ts`.
 
 ## Common mistakes
 
@@ -61,6 +61,8 @@ Also available: `mainButton`, `secondaryButton`, `popup`, `openKeyboard(field)`,
 | "Chromium for Playwright is not installed" | `npx playwright install chromium`, on a clean Linux add `--with-deps` |
 | The header shows "Test Bot" | Pass the name: `telegram.open('/', { botName: 'My App' })` or `--bot-name "My App"`. Telegram takes it from the bot, not from `<title>` |
 | `setLandscape()` does not turn the app | The app called `lockOrientation()`. This is how a real phone behaves |
+| Random pauses before screenshots | `telegram.screenshot({ path })` waits until the screen stops changing |
+| "impact: light" over the app in a picture | `telegram.open('/', { haptics: false })` |
 | Backend rejects `initData` | Pass the token of a test bot: `telegram.open('/', { botToken })` |
 | The project mocks `window.Telegram` in development | Turn the mock off: it hides the emulator |
 

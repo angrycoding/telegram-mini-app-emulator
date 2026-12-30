@@ -1,3 +1,4 @@
+import { type Network, phoneConditions } from "./conditions";
 import type { Field, FromApp, Level, ToApp, Value } from "./console";
 import { type PhoneFont, phoneFonts } from "./fonts";
 import { phoneScrollbars } from "./scrollbars";
@@ -10,7 +11,7 @@ import { phoneScrollbars } from "./scrollbars";
 	const host = location.ancestorOrigins[0];
 	if (!host?.startsWith("chrome-extension://")) return;
 
-	let config: { launch: string; proxy: boolean; ua?: string; phone?: "ios" | "android"; font?: PhoneFont; lang?: string; ru?: boolean };
+	let config: { launch: string; proxy: boolean; ua?: string; phone?: "ios" | "android"; font?: PhoneFont; lang?: string; ru?: boolean; network?: Network };
 	try {
 		config = JSON.parse(window.name.slice(PREFIX.length));
 	} catch {
@@ -61,6 +62,7 @@ import { phoneScrollbars } from "./scrollbars";
 		define("userAgentData", undefined);
 	}
 
+	const conditions = phoneConditions(config.network ?? "online", config.phone === "ios");
 	if (config.phone) phoneScrollbars(config.phone);
 	if (config.font) phoneFonts(config.font);
 
@@ -127,7 +129,7 @@ import { phoneScrollbars } from "./scrollbars";
 		const [url, init] = args, pass = () => Reflect.apply(realFetch, this, args) as Promise<Response>;
 		// Именно так запрос собирает telegram-web-app.js; у самих приложений бывает похожий заголовок «tma …»
 		const auth = (init?.headers as Record<string, string> | undefined)?.Authorization;
-		if (typeof url !== "string" || !url.startsWith("/api/") || init?.credentials !== "omit" || typeof auth !== "string" || !auth.startsWith("TMA ")) return pass();
+		if (typeof url !== "string" || !url.startsWith("/api/") || init?.credentials !== "omit" || typeof auth !== "string" || !auth.startsWith("TMA ") || !navigator.onLine) return pass();
 		const name = url.slice(5), id = ++callId;
 		let input: unknown;
 		try { input = JSON.parse(String(init.body)); } catch { }
@@ -340,6 +342,7 @@ import { phoneScrollbars } from "./scrollbars";
 		if ("run" in message) run(message.run, message.code);
 		else if ("complete" in message) complete(message.complete, message.path, message.prefix);
 		else if ("serverless" in message) calls.get(message.serverless)?.(message);
+		else if ("conditions" in message) conditions.apply(message.conditions);
 		else if ("key" in message) softKey(message.key, message.android);
 		else editable(document.activeElement)?.blur();
 	};
@@ -348,6 +351,6 @@ import { phoneScrollbars } from "./scrollbars";
 		if (event.source !== emulator || event.origin !== host) return;
 		event.stopImmediatePropagation();
 		if (event.data?.tgConsole) return command(event.data.tgConsole);
-		deliver(event.data);
+		conditions.receive(() => deliver(event.data));
 	}, true);
 })();
