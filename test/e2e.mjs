@@ -429,6 +429,25 @@ const tests = {
 		assert.equal(await result(f), 874);
 		return t;
 	},
+	async "полоса с часами: на Android цвета шапки, на iPhone чёрная"() {
+		let t;
+		for (const [device, platform, color, clock] of [["pixel8", "android", "rgb(255, 0, 0)", null], ["iphone16pro", "ios", "rgb(0, 0, 0)", "rgb(255, 255, 255)"]]) {
+			t = await open(`top-${platform}`, "/", { device, platform, scheme: "light", autoScheme: false, startMode: "compact" });
+			const f = await t.app(), top = t.page.getByTestId("top"), time = t.page.getByText("9:41");
+			const css = (el, name) => el.evaluate((e, n) => getComputedStyle(e)[n], name);
+			const until = async (get, value, what) => { for (let i = 0; i < 40; i++) { if (await get() === value) return; await t.page.waitForTimeout(50); } assert.equal(await get(), value, `${platform}: ${what}`); };
+			await f.waitForFunction(() => window.Telegram?.WebApp.isExpanded === false);
+			await until(() => css(top, "opacity"), "0", "в половину экрана виден чат"); await until(() => css(time, "color"), "rgb(255, 255, 255)", "часы над чатом");
+			await f.evaluate(() => { Telegram.WebApp.setHeaderColor("#ffffff"); Telegram.WebApp.expand(); });
+			await until(() => css(top, "opacity"), "1", "развёрнуто"); await until(() => css(time, "color"), clock ?? "rgb(0, 0, 0)", "часы над белой шапкой");
+			await f.evaluate(() => Telegram.WebApp.setHeaderColor("#ff0000"));
+			await until(() => css(top, "backgroundColor"), color, "цвет полосы");
+			await f.evaluate(() => Telegram.WebApp.requestFullscreen());
+			await until(() => css(top, "opacity"), "0", "полный экран");
+			if (!clock) { assert.deepEqual(t.errors, []); await t.page.close(); }
+		}
+		return t;
+	},
 	async "навигация Android: полоска и три кнопки"() {
 		const t = await open("navigation", "/", { device: "pixel8", platform: "android" });
 		const f = await t.app();

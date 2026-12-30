@@ -165,7 +165,12 @@ const Device = ({ scale, radius }: { scale: number; radius: number | string }) =
 	const overKeyboard = l.keyboard > 0 && !l.land;
 	const strip = !shown || rt.fullscreen ? undefined : overKeyboard ? "transparent" : bar;
 	const navColor = (overKeyboard ? s.scheme === "light" : shown ? isLightBar(bar) : s.scheme === "light") ? "#000000" : "#ffffff";
-	const statusColor = rt.fullscreen && rt.open ? onColor(background) : "#ffffff";
+	// Развёрнутое приложение: Android (BotWebViewSheet) красит полосу с часами в цвет шапки, iOS оставляет её чёрной.
+	// В половину экрана за приложением виден затемнённый чат
+	const android = s.platform === "android";
+	const covered = shown && l.mobile && !rt.fullscreen && l.sheet >= l.maxSheet;
+	const topColor = android ? header : "#000000";
+	const statusColor = rt.fullscreen && rt.open ? onColor(background) : covered ? onColor(topColor) : "#ffffff";
 	const { main, secondary } = rt;
 	const secondaryFirst = secondary.position === "left" || secondary.position === "top";
 	const back = () => rt.backButton ? host.emit("back_button_pressed") : host.requestClose();
@@ -175,7 +180,7 @@ const Device = ({ scale, radius }: { scale: number; radius: number | string }) =
 
 	return (
 		<div className={styles.device} style={{ width: l.w, height: l.h, borderRadius: radius, colorScheme: s.scheme }} data-testid="device">
-			<div className={styles.chat} data-dark={s.scheme === "dark" || undefined}>
+			<div className={styles.chat} data-dark={s.scheme === "dark" || undefined} data-dimmed={shown && l.mobile || undefined}>
 				{(!rt.open || rt.minimized) && (
 					<button className={styles.launch} disabled={!host.url} onClick={() => rt.open ? host.setMinimized(false) : host.start()}>
 						{!host.url ? tr("Введите адрес приложения сверху") : rt.minimized ? tr("Развернуть приложение") : tr("Открыть {0}", s.botName)}
@@ -183,9 +188,11 @@ const Device = ({ scale, radius }: { scale: number; radius: number | string }) =
 				)}
 			</div>
 
+			{l.system.top > 0 && <div className={styles.top} data-testid="top" style={{ height: l.system.top + 12, left: l.pad.left, right: l.pad.right, background: topColor, opacity: covered ? 1 : 0 }} />}
+
 			{rt.open && (
 				<div className={clsx(styles.appSheet, rt.dragHeight !== null && styles.dragging)}
-					style={{ left: l.pad.left, right: l.pad.right, height: l.maxSheet, transform: `translateY(${rt.minimized ? l.h : l.maxSheet - l.sheet}px)`, borderRadius: l.mobile && !rt.fullscreen ? "12px 12px 0 0" : 0, background }}>
+					style={{ left: l.pad.left, right: l.pad.right, height: l.maxSheet, transform: `translateY(${rt.minimized ? l.h : l.maxSheet - l.sheet}px)`, borderRadius: l.mobile && !rt.fullscreen && !(android && covered) ? "12px 12px 0 0" : 0, background }}>
 					{!rt.fullscreen && (
 						<div className={styles.header} onMouseDown={keepFocus} style={{ background: header, color: onColor(header), paddingLeft: l.safe.left + 8, paddingRight: l.safe.right + 8 }}
 							onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
