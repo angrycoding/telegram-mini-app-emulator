@@ -87,6 +87,22 @@ const BarButton = ({ button, event }: { button: BottomButton; event: string }) =
 	</button>
 );
 
+const ICONS = {
+	arrow: "M20 12H4.5M11.5 5l-7 7 7 7",
+	chevron: "M15 4.5 7.5 12l7.5 7.5",
+	close: "M6 6l12 12M18 6 6 18",
+	shrink: "M20 4l-6 6M14 5v5h5M4 20l6-6M10 19v-5H5",
+	// Точка: отрезок почти нулевой длины с круглыми концами
+	dots: "M12 5v.01M12 12v.01M12 19v.01",
+	dotsRow: "M5 12h.01M12 12h.01M19 12h.01",
+};
+/** Кнопки шапки рисуем сами: стрелки из шрифта на каждом компьютере свои и стоят криво */
+const Icon = ({ name, size = 24 }: { name: keyof typeof ICONS; size?: number }) => (
+	<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={name.startsWith("dots") ? 3.6 : 2.1} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+		<path d={ICONS[name]} />
+	</svg>
+);
+
 /** Кнопки Telegram не отбирают фокус у поля в приложении: иначе клавиатура спрячется, и кнопка уедет из-под пальца до конца нажатия */
 const keepFocus = (e: { preventDefault(): void }) => e.preventDefault();
 
@@ -154,6 +170,8 @@ const Device = ({ scale, radius }: { scale: number; radius: number | string }) =
 	const secondaryFirst = secondary.position === "left" || secondary.position === "top";
 	const back = () => rt.backButton ? host.emit("back_button_pressed") : host.requestClose();
 	const backLabel = rt.backButton ? tr("Назад") : tr("Закрыть");
+	const apple = s.platform === "ios" || s.platform === "macos";
+	const backIcon = !rt.backButton ? "close" : apple ? "chevron" : "arrow", dots = apple ? "dotsRow" : "dots";
 
 	return (
 		<div className={styles.device} style={{ width: l.w, height: l.h, borderRadius: radius, colorScheme: s.scheme }} data-testid="device">
@@ -171,9 +189,9 @@ const Device = ({ scale, radius }: { scale: number; radius: number | string }) =
 					{!rt.fullscreen && (
 						<div className={styles.header} onMouseDown={keepFocus} style={{ background: header, color: onColor(header), paddingLeft: l.safe.left + 8, paddingRight: l.safe.right + 8 }}
 							onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
-							<button aria-label={backLabel} data-telegram={rt.backButton ? "back" : "close"} onClick={back}>{rt.backButton ? "←" : "✕"}</button>
+							<button aria-label={backLabel} data-telegram={rt.backButton ? "back" : "close"} onClick={back}><Icon name={backIcon} /></button>
 							<b>{s.botName}</b>
-							<button aria-label={tr("Меню")} aria-haspopup="menu" onClick={() => setMenu(true)}>⋮</button>
+							<button aria-label={tr("Меню")} aria-haspopup="menu" onClick={() => setMenu(true)}><Icon name={dots} size={22} /></button>
 						</div>
 					)}
 					<div style={{ position: "relative", height: l.webview, background }}>
@@ -206,10 +224,10 @@ const Device = ({ scale, radius }: { scale: number; radius: number | string }) =
 
 			{rt.open && rt.fullscreen && (
 				<div className={styles.floating} onMouseDown={keepFocus} style={{ top: l.system.top, left: l.system.left + 12, right: l.system.right + 12 }}>
-					<button data-telegram={rt.backButton ? "back" : "close"} onClick={back}>{rt.backButton ? tr("← Назад") : tr("✕ Закрыть")}</button>
+					<button data-telegram={rt.backButton ? "back" : "close"} onClick={back}><Icon name={backIcon} size={18} />{backLabel}</button>
 					<span>
-						<button aria-label={tr("Выйти из полного экрана")} onClick={() => host.exitFullscreen()}>⤡</button>
-						<button aria-label={tr("Меню")} onClick={() => setMenu(true)}>⋮</button>
+						<button aria-label={tr("Выйти из полного экрана")} onClick={() => host.exitFullscreen()}><Icon name="shrink" size={18} /></button>
+						<button aria-label={tr("Меню")} onClick={() => setMenu(true)}><Icon name={dots} size={18} /></button>
 					</span>
 				</div>
 			)}

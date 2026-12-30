@@ -95,8 +95,6 @@ export const EN = {
 	"Раскладка": "Switch layout",
 	"Пробел": "Space",
 	"Показывать клавиатуру при касании поля": "Show keyboard when a field is tapped",
-	"← Назад": "← Back",
-	"✕ Закрыть": "✕ Close",
 	"Выйти из полного экрана": "Exit fullscreen",
 	"Скопировано: {0}": "Copied: {0}",
 	"только что": "just now",

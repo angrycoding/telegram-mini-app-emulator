@@ -31,7 +31,9 @@
 
 .header { height: 56px; display: flex; align-items: center; gap: 6px; touch-action: none; cursor: grab;
 	b { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	button { width: 40px; height: 40px; font-size: 20px; border-radius: 20px; }
+	button { flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 50%; cursor: pointer; }
+	button:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+	button:active { background: color-mix(in srgb, currentColor 16%, transparent); }
 }
 .placeholder { position: absolute; top: 0; left: 0; right: 0; display: grid; place-items: center; }
 
@@ -67,7 +69,8 @@
 
 .floating { position: absolute; z-index: 2; height: 46px; display: flex; justify-content: space-between; align-items: center; pointer-events: none;
 	span { display: flex; gap: 6px; }
-	button { pointer-events: auto; height: 32px; min-width: 32px; padding: 0 12px; border-radius: 16px; background: #00000073; color: #fff; }
+	button { pointer-events: auto; display: flex; align-items: center; justify-content: center; gap: 4px; height: 32px; padding: 0 13px 0 8px; border-radius: 16px; background: #00000073; box-shadow: inset 0 0 0 1px #ffffff24; color: #fff; font-weight: 500; cursor: pointer; }
+	span button { width: 32px; padding: 0; }
 }
 .menuBackdrop { position: absolute; inset: 0; z-index: 3; }
 .menu { position: absolute; z-index: 4; min-width: 220px; padding: 6px 0; border-radius: 12px; box-shadow: 0 6px 28px #0006;
