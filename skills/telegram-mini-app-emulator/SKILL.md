@@ -48,7 +48,7 @@ test('Back returns to the list', async ({ telegram }) => {
 });
 ```
 
-Also available: `mainButton`, `secondaryButton`, `popup`, `openKeyboard(field)`, `closeKeyboard()`, `setTheme()`, `setSafeArea()`, `setLandscape()`, `events(name?)`, `anotherUser(user?)` for a second phone, `minimize({ sleep: true })` or `minimize({ sleep: 'silent' })` (the server still sees an open connection) and `restore()`, `setOffline()`, `setNetwork('slow')`, `swipe(element, 'down', { flick: true })`, `screenshot({ path })`. Types are in `node_modules/telegram-mini-app-emulator/npm/playwright.d.ts`.
+Also available: `mainButton`, `secondaryButton`, `popup`, `openSettings()` (Settings in the "⋯" menu), `openKeyboard(field)`, `closeKeyboard()`, `setTheme()`, `setSafeArea()`, `setLandscape()`, `events(name?)`, `anotherUser(user?)` for a second phone, `minimize({ sleep: true })` or `minimize({ sleep: 'silent' })` (the server still sees an open connection) and `restore()`, `setOffline()`, `setNetwork('slow')`, `swipe(element, 'down', { flick: true })`, `screenshot({ path })`. Types are in `node_modules/telegram-mini-app-emulator/npm/playwright.d.ts`.
 
 ## Common mistakes
 

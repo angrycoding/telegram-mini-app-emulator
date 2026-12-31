@@ -2,6 +2,10 @@
 
 All notable changes to the npm package and the Chrome extension. Both share one version number. The Chrome Web Store may lag behind npm because of its review.
 
+## 2.4.0 (2026-12-31)
+
+- `telegram.openSettings()` opens the "⋯" menu and presses Settings, whatever the language.
+
 ## 2.3.0 (2026-12-30)
 
 - Fixed: when `telegram.swipe()` left the app, the app never got `pointerup`. Now the finger stops at the edge and is lifted, and a warning says how far it got.

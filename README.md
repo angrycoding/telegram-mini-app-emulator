@@ -91,6 +91,7 @@ Run it with `npx playwright test`. Then test your own screens: `app` finds eleme
 | `telegram.open(path, options)` | Opens the app and returns `app`. Options: `device`, `theme`, `language`, `version`, `startParam`, `mode`, `user`, `botName`, `botToken`, `safeArea`, `contentSafeArea`, `haptics` |
 | `telegram.mainButton`, `secondaryButton`, `backButton` | Telegram's buttons, as locators |
 | `telegram.pressBack()` | Presses Back. Fails if the app does not show the button |
+| `telegram.openSettings()` | Opens the "⋯" menu and presses Settings. Fails if the app does not show it with `SettingsButton.show()` |
 | `telegram.popup` | Popup, alert, confirm or permission request, as a locator |
 | `telegram.openKeyboard(field)`, `closeKeyboard()` | Taps the field and waits for the on-screen keyboard; hides it |
 | `telegram.setTheme()`, `setSafeArea()`, `setLandscape()` | Change the phone while the app is running. `setLandscape()` turns the phone, and an app that called `lockOrientation()` stays as it was |

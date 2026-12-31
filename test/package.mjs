@@ -183,6 +183,34 @@ test('minimize, sleep and network', async ({ telegram }) => {
 	expect(await load()).toBeGreaterThanOrEqual(0);
 });
 
+test('settings in the menu', async ({ telegram }) => {
+	await expect(telegram.openSettings()).rejects.toThrow('telegram.open()');
+	for (const options of [{ language: 'de-DE' }, { device: 'pixel8', language: 'ru-RU', mode: 'fullscreen' }] as const) {
+		const app = await telegram.open('/', options), body = app.locator('body');
+		// The button appears later than the call, like in an app that is still loading
+		const pressed = () => body.evaluate(() => (window as any).pressed);
+		await body.evaluate(() => {
+			const { SettingsButton } = (window as any).Telegram.WebApp;
+			(window as any).pressed = 0;
+			SettingsButton.onClick(() => (window as any).pressed++);
+			setTimeout(() => SettingsButton.show(), 300);
+		});
+		await telegram.openSettings();
+		await expect.poll(pressed).toBe(1);
+		// The user has already opened the menu
+		await telegram.page.locator('[data-telegram="menu"]').click();
+		await telegram.openSettings();
+		await expect.poll(pressed).toBe(2);
+		await expect(telegram.page.getByRole('menu')).toHaveCount(0);
+	}
+	await telegram.minimize();
+	await expect(telegram.openSettings()).rejects.toThrow('telegram.restore()');
+	await telegram.restore();
+	await telegram.app.locator('body').evaluate(() => (window as any).Telegram.WebApp.SettingsButton.hide());
+	await expect.poll(async () => (await telegram.events('web_app_setup_settings_button')).at(-1)?.data.is_visible).toBe(false);
+	await expect(telegram.openSettings()).rejects.toThrow('SettingsButton.show()');
+});
+
 test('swipe and screenshot', async ({ telegram }, info) => {
 	const app = await telegram.open('/', { haptics: false }), body = app.locator('body');
 	await body.evaluate(el => {

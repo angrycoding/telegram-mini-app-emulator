@@ -109,13 +109,13 @@ const keepFocus = (e: { preventDefault(): void }) => e.preventDefault();
 
 const Menu = ({ close }: { close: () => void }) => {
 	const { settings: s, rt, layout } = host;
-	const item = (text: string, act: () => void) => <button role="menuitem" onClick={() => { close(); act(); }}>{text}</button>;
+	const item = (text: string, act: () => void, name?: string) => <button role="menuitem" data-telegram={name} onClick={() => { close(); act(); }}>{text}</button>;
 	const t = host.theme;
 	return (
 		<>
 			<div className={styles.menuBackdrop} onClick={close} />
 			<div className={styles.menu} role="menu" style={{ background: t.section_bg_color, color: t.text_color, right: layout.system.right + 10, top: rt.fullscreen ? layout.system.top + 44 : 48 }}>
-				{rt.settingsButton && item(tr("Настройки"), () => host.emit("settings_button_pressed"))}
+				{rt.settingsButton && item(tr("Настройки"), () => host.emit("settings_button_pressed"), "settings")}
 				{item(tr("Открыть бота"), () => host.toast(tr("Telegram открыл бы @{0}", s.botUsername)))}
 				{item(tr("Перезагрузить страницу"), () => host.start())}
 				{layout.mobile && versionAtLeast(s.version, "8.0") && item(tr("Добавить на главный экран"), () => host.addToHomeScreen())}
@@ -206,7 +206,7 @@ const Device = ({ scale, radius }: { scale: number; radius: number | string }) =
 								<b>{s.botName}</b>
 								{s.platform === "ios" && <small style={{ color: subtitle }}>{tr("мини-приложение")}</small>}
 							</div>
-							<button aria-label={tr("Меню")} aria-haspopup="menu" onClick={() => setMenu(true)}><Icon name={dots} size={22} /></button>
+							<button aria-label={tr("Меню")} aria-haspopup="menu" data-telegram="menu" onClick={() => setMenu(true)}><Icon name={dots} size={22} /></button>
 						</div>
 					)}
 					<div style={{ position: "relative", height: l.webview, background }}>
@@ -242,7 +242,7 @@ const Device = ({ scale, radius }: { scale: number; radius: number | string }) =
 					<button data-telegram={rt.backButton ? "back" : "close"} onClick={back}><Icon name={backIcon} size={18} />{backLabel}</button>
 					<span>
 						<button aria-label={tr("Выйти из полного экрана")} onClick={() => host.exitFullscreen()}><Icon name="shrink" size={18} /></button>
-						<button aria-label={tr("Меню")} onClick={() => setMenu(true)}><Icon name={dots} size={18} /></button>
+						<button aria-label={tr("Меню")} aria-haspopup="menu" data-telegram="menu" onClick={() => setMenu(true)}><Icon name={dots} size={18} /></button>
 					</span>
 				</div>
 			)}

@@ -51,6 +51,21 @@ class Telegram {
 		await this.backButton.click();
 	}
 
+	/** Нажимает как человек: кнопка меню, потом «Настройки». Подписи зависят от языка, поэтому ищем не по тексту */
+	async openSettings() {
+		await this.#host(() => {
+			if (window.telegramEmulator.host.rt.minimized) throw new Error("The app is minimized, its menu is not on the screen: call telegram.restore() first.");
+		});
+		try {
+			await this.page.waitForFunction(() => window.telegramEmulator.host.rt.settingsButton, undefined, { timeout: 5000 });
+		} catch {
+			throw new Error("The app is not showing Settings in Telegram's menu, so there is nothing to press. It appears after Telegram.WebApp.SettingsButton.show().");
+		}
+		const settings = this.page.locator('[data-telegram="settings"]');
+		if (!await settings.isVisible()) await this.page.locator('[data-telegram="menu"]').click();
+		await settings.click();
+	}
+
 	/** Второй телефон: свой браузер, поэтому хранилище и cookie с первым не общие */
 	async anotherUser(user) { return this.#invite(user); }
 

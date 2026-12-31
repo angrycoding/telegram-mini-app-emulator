@@ -83,6 +83,8 @@ export interface Telegram {
 	open(url?: string, options?: OpenOptions): Promise<FrameLocator>;
 	/** Presses Telegram's Back button. Fails if the app does not show it */
 	pressBack(): Promise<void>;
+	/** Opens the "⋯" menu and presses Settings, in any language. Fails if the app does not show it with SettingsButton.show() */
+	openSettings(): Promise<void>;
 	/** Closes the app like the user does */
 	close(): Promise<void>;
 	/** A second phone with its own browser, storage and user, for games, chats and shared documents. Closed after the test */
