@@ -3,10 +3,11 @@
 import assert from "node:assert/strict";
 import { exec, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import http from "node:http";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 
 const root = path.resolve(import.meta.dirname, ".."), run = promisify(exec);
@@ -26,8 +27,8 @@ const registry = http.createServer((req, res) => {
 await new Promise(done => registry.listen(0, done));
 const address = `http://localhost:${registry.address().port}`;
 
-const shell = async (dir, command) => {
-	const env = { ...process.env, npm_config_registry: address, npm_config_cache: path.join(temp, "cache-" + path.basename(dir)), npm_config_yes: "true", npm_config_audit: "false", npm_config_fund: "false" };
+const shell = async (dir, command, extra) => {
+	const env = { ...process.env, npm_config_registry: address, npm_config_cache: path.join(temp, "cache-" + path.basename(dir)), npm_config_yes: "true", npm_config_audit: "false", npm_config_fund: "false", ...extra };
 	try {
 		return (await run(command, { cwd: dir, env, maxBuffer: 1e8 })).stdout;
 	} catch (e) {
@@ -183,6 +184,26 @@ test('minimize, sleep and network', async ({ telegram }) => {
 	expect(await load()).toBeGreaterThanOrEqual(0);
 });
 
+test('a press of normal length with the keyboard open', async ({ telegram }) => {
+	const app = await telegram.open('/', { device: 'pixel8' }), body = app.locator('body');
+	await body.evaluate(el => {
+		el.innerHTML = '<div style="height:100vh;display:flex;flex-direction:column;justify-content:center"><input id="field"><button id="go" style="height:40px">Go</button></div>';
+		(window as any).clicks = 0;
+		document.getElementById('go')!.onclick = () => (window as any).clicks++;
+	});
+	const field = app.locator('#field'), go = app.locator('#go');
+	await field.fill('a');
+	await go.click({ delay: 150 });
+	await expect(telegram.keyboard).toBeHidden();
+	await telegram.openKeyboard(field);
+	await go.click({ delay: 150 });
+	await expect(telegram.keyboard).toBeHidden();
+	await field.fill('b');
+	await telegram.swipe(go, 'right', { distance: 5 });
+	await expect(telegram.keyboard).toBeHidden();
+	expect(await body.evaluate(() => (window as any).clicks)).toBe(3);
+});
+
 test('settings in the menu', async ({ telegram }) => {
 	await expect(telegram.openSettings()).rejects.toThrow('telegram.open()');
 	for (const options of [{ language: 'de-DE' }, { device: 'pixel8', language: 'ru-RU', mode: 'fullscreen' }] as const) {
@@ -270,6 +291,30 @@ test('swipe and screenshot', async ({ telegram }, info) => {
 });
 `;
 
+/** telegram.org недоступен: без копии SDK ошибка называет файл, а с копией, даже старой, всё работает */
+const offline = async dir => {
+	const cache = path.join(dir, "cache"), copy = path.join(cache, "telegram-mini-app-emulator/telegram-web-app.js");
+	writeFileSync(path.join(dir, "offline.mjs"), 'const real = fetch; globalThis.fetch = (url, ...rest) => String(url).includes("telegram.org") ? Promise.reject(new Error("offline")) : real(url, ...rest);');
+	mkdirSync(path.join(dir, "offline"));
+	writeFileSync(path.join(dir, "offline/sdk.spec.ts"), `import { test } from 'telegram-mini-app-emulator/playwright';
+test.use({ launchOptions: { args: ['--host-resolver-rules=MAP telegram.org ~NOTFOUND'] } });
+test('opens', async ({ telegram }) => { await telegram.open('/'); });
+`);
+	const config = readFileSync(path.join(dir, "playwright.config.ts"), "utf8");
+	assert.match(config, /testDir: 'tests'/);
+	writeFileSync(path.join(dir, "offline.config.ts"), config.replace("testDir: 'tests'", "testDir: 'offline'"));
+	// На Linux там же лежат браузеры Playwright
+	const browsers = process.platform === "linux" && { PLAYWRIGHT_BROWSERS_PATH: process.env.PLAYWRIGHT_BROWSERS_PATH ?? path.join(homedir(), ".cache/ms-playwright") };
+	const env = { ...browsers, XDG_CACHE_HOME: cache, NODE_OPTIONS: `--import=${pathToFileURL(path.join(dir, "offline.mjs"))}` };
+	const test = () => shell(dir, "npx playwright test -c offline.config.ts --output offline-results", env);
+	await assert.rejects(test(), /SDK did not load: https:\/\/telegram\.org\/js\/telegram-web-app\.js \(net::/);
+	mkdirSync(path.dirname(copy), { recursive: true });
+	writeFileSync(copy, await (await fetch("https://telegram.org/js/telegram-web-app.js")).text());
+	utimesSync(copy, new Date("2026-01-02"), new Date("2026-01-02"));
+	assert.match(await test(), /1 passed/);
+	assert.ok(statSync(copy).mtimeMs > Date.parse("2026-01-02") + 1000, "следующая попытка скачать отложена");
+};
+
 /** Серия снимков одной командой. Приложение запоминает язык, и следующий снимок не должен его увидеть */
 const series = async dir => {
 	const got = [];
@@ -324,6 +369,7 @@ const example = async () => {
 		assert.ok(existsSync(path.join(dir, "app.png")));
 		await slowScreenshot(dir);
 		await series(dir);
+		await offline(dir);
 	} finally {
 		app.kill();
 	}

@@ -2,10 +2,9 @@
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { homedir } from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { SetupError, capture, launch, openApp, tempDir } from "./emulator.js";
+import { CACHE, SetupError, capture, launch, openApp, tempDir } from "./emulator.js";
 
 const NAME = "telegram-mini-app-emulator";
 const HELP = `Unofficial Telegram Mini App emulator
@@ -110,7 +109,7 @@ const main = async () => {
 	}
 
 	const temporary = values.fresh || !!values.screenshot;
-	const dir = temporary ? tempDir() : path.join(process.env.XDG_CACHE_HOME || path.join(homedir(), ".cache"), NAME, target.host.replace(/[^\w.-]/g, "_"));
+	const dir = temporary ? tempDir() : path.join(CACHE, target.host.replace(/[^\w.-]/g, "_"));
 	const chromium = await loadPlaywright();
 	const options = values.screenshot ? { headless: true } : { headless: false, viewport: null };
 	let session;

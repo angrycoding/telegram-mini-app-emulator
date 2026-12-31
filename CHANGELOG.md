@@ -2,6 +2,13 @@
 
 All notable changes to the npm package and the Chrome extension. Both share one version number. The Chrome Web Store may lag behind npm because of its review.
 
+## 2.5.0 (2026-12-31)
+
+- Fixed: with the on-screen keyboard open, a press of normal length on a button of the app was lost. The keyboard closed while the button was still pressed, and the button moved away. Now the keyboard waits until the finger is lifted, as on a phone.
+- Tests no longer need telegram.org every time: a copy of `telegram-web-app.js` is kept on your computer and renewed once a day.
+- If the SDK did not load, the error says so and names the address, instead of "never talked to Telegram".
+- `telegram.swipe()` waits until the keyboard has finished moving the app.
+
 ## 2.4.0 (2026-12-31)
 
 - `telegram.openSettings()` opens the "⋯" menu and presses Settings, whatever the language.

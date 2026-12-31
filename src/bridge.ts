@@ -302,18 +302,33 @@ import { phoneScrollbars } from "./scrollbars";
 		const caps = !/^(email|url|password)$/.test(type) && !/^(email|url|none)$/.test(mode) && !/^(off|none)$/.test(el.getAttribute("autocapitalize") ?? "") && /(^|[.!?]\s+|\n)$/.test(before);
 		return { mode, enter: el.enterKeyHint || (type === "search" ? "search" : ""), caps };
 	};
+	/**
+	 * На телефоне фокус меняется, когда палец уже поднят, а у мыши сразу при нажатии. Если тут же показать или спрятать
+	 * клавиатуру, страница сдвинется, кнопка уедет из-под курсора, и click не случится. Поэтому ждём отпускания.
+	 */
+	let pressed = false;
+	const late: (() => void)[] = [];
+	const calm = (act: () => void) => { if (pressed) late.push(act); else act(); };
+	const release = () => { if (!pressed) return; pressed = false; setTimeout(() => { if (!pressed) for (const act of late.splice(0)) act(); }); };
+	window.addEventListener("pointerdown", event => { if (event.isTrusted) pressed = true; }, true);
+	for (const type of ["pointerup", "pointercancel"]) window.addEventListener(type, event => { if (event.isTrusted) release(); }, true);
+	// Отпустили за пределами приложения: событие могло не дойти
+	window.addEventListener("pointermove", event => { if (event.isTrusted && !event.buttons) release(); }, true);
+	window.addEventListener("pointerout", event => { if (event.isTrusted && !event.relatedTarget) release(); }, true);
+	window.addEventListener("blur", event => { if (event.target === window) release(); });
+
 	const field = (show: boolean) => {
 		const el = editable(document.activeElement);
 		if (!el || el.inputMode === "none") return tell({ field: null });
 		tell({ field: describe(el), show });
-		if (show) setTimeout(() => el.scrollIntoView({ block: "nearest" }), 300);
+		if (show) setTimeout(() => calm(() => el.scrollIntoView({ block: "nearest" })), 300);
 	};
 	// Без касания телефон клавиатуру не показывает, даже если приложение само вызвало focus()
 	const touched = () => navigator.userActivation?.isActive ?? true;
-	document.addEventListener("focusin", () => field(touched()), true);
+	document.addEventListener("focusin", () => { const show = touched(); calm(() => field(show)); }, true);
 	document.addEventListener("click", event => { if (editable(event.target as Element) || editable(document.activeElement)?.contains(event.target as Node)) field(true); }, true);
 	// Когда фокус ушёл из самого окна, activeElement остаётся прежним и клавиатуру не прячем
-	document.addEventListener("focusout", () => setTimeout(() => { if (!editable(document.activeElement)) tell({ field: null }); }), true);
+	document.addEventListener("focusout", () => setTimeout(() => calm(() => { if (!editable(document.activeElement)) tell({ field: null }); })), true);
 
 	const softKey = (key: string, android: boolean) => {
 		const el = editable(document.activeElement);

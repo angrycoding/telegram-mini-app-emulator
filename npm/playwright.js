@@ -90,6 +90,13 @@ class Telegram {
 	async swipe(target, direction, { distance = 200, flick = false, position } = {}) {
 		const [dx, dy] = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[direction] ?? [];
 		if (dx === undefined) throw new Error(`Unknown direction "${direction}". Use up, down, left or right.`);
+		// После fill() экранная клавиатура ещё выезжает, и элемент сдвинется
+		let was = "";
+		for (const end = Date.now() + 1000; Date.now() < end; await this.page.waitForTimeout(80)) {
+			const now = JSON.stringify(await target.boundingBox());
+			if (now === was) break;
+			was = now;
+		}
 		// hover ждёт, пока элемент остановится и его ничто не закрывает
 		await target.hover({ position });
 		const box = await target.boundingBox(), { mouse } = this.page;

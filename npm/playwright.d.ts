@@ -113,7 +113,7 @@ export interface Telegram {
 	setLandscape(on?: boolean): Promise<void>;
 	/** Changes the insets and sends safeAreaChanged */
 	setSafeArea(safe: Insets, content?: Insets): Promise<void>;
-	/** Taps the field and waits for the on-screen keyboard */
+	/** Taps the field and waits for the on-screen keyboard. fill() and click() on a field open it too, but do not wait until the app has become shorter */
 	openKeyboard(field: Locator): Promise<void>;
 	closeKeyboard(): Promise<void>;
 	/** Messages between the app and Telegram since open(), the last 500 */

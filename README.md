@@ -93,7 +93,7 @@ Run it with `npx playwright test`. Then test your own screens: `app` finds eleme
 | `telegram.pressBack()` | Presses Back. Fails if the app does not show the button |
 | `telegram.openSettings()` | Opens the "⋯" menu and presses Settings. Fails if the app does not show it with `SettingsButton.show()` |
 | `telegram.popup` | Popup, alert, confirm or permission request, as a locator |
-| `telegram.openKeyboard(field)`, `closeKeyboard()` | Taps the field and waits for the on-screen keyboard; hides it |
+| `telegram.openKeyboard(field)`, `closeKeyboard()` | Taps the field and waits for the on-screen keyboard; hides it. `fill()` opens the keyboard too, but does not wait: before you measure positions or take a picture, call `openKeyboard()` first |
 | `telegram.setTheme()`, `setSafeArea()`, `setLandscape()` | Change the phone while the app is running. `setLandscape()` turns the phone, and an app that called `lockOrientation()` stays as it was |
 | `telegram.anotherUser(user?)` | A second phone with its own browser, storage and user. Has everything `telegram` has |
 | `telegram.minimize({ sleep })`, `restore()` | Minimizes the app and opens it again. With `sleep: true` timers stop, and requests and WebSockets are cut, as when the phone suspends the app. With `sleep: "silent"` the server is not told: it sees an open connection that no longer answers |
@@ -103,7 +103,7 @@ Run it with `npx playwright test`. Then test your own screens: `app` finds eleme
 | `telegram.events(name?)` | Messages between the app and Telegram, for example `web_app_trigger_haptic_feedback` |
 | `telegram.device` | The phone screen, for screenshots |
 
-Each test gets a clean browser. Calling `open()` again in the same test restarts the app and keeps its cloud storage.
+Each test gets a clean browser. `telegram-web-app.js` is downloaded from telegram.org once a day and kept on your computer, so tests also run while telegram.org is not available. Calling `open()` again in the same test restarts the app and keeps its cloud storage.
 
 ### Two users in one test
 

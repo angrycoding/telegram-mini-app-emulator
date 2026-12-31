@@ -57,6 +57,8 @@ Also available: `mainButton`, `secondaryButton`, `popup`, `openSettings()` (Sett
 | `test` has no `telegram` fixture | Import `test` from `telegram-mini-app-emulator/playwright`, not from `@playwright/test` |
 | Main or Back button not found in `app` | Telegram draws them outside the page: `telegram.mainButton`, `telegram.pressBack()` |
 | "Nothing answers at…" | The dev server is not running or uses another port |
+| "the Telegram SDK did not load" | No connection to telegram.org. After one successful download the emulator uses its own copy |
+| An element is not where it was after `fill()` | `fill()` opens the on-screen keyboard and the app becomes shorter. Call `telegram.openKeyboard(field)` first, it waits |
 | "it never talked to Telegram" | The page does not load the Telegram SDK |
 | "Chromium for Playwright is not installed" | `npx playwright install chromium`, on a clean Linux add `--with-deps` |
 | The header shows "Test Bot" | Pass the name: `telegram.open('/', { botName: 'My App' })` or `--bot-name "My App"`. Telegram takes it from the bot, not from `<title>` |
