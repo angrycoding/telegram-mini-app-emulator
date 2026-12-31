@@ -78,7 +78,15 @@ class Telegram {
 		}, sleep === true ? "cut" : sleep || "");
 	}
 
-	async restore() { await this.#host(() => window.telegramEmulator.host.setMinimized(false)); }
+	async restore() {
+		await this.#host(() => window.telegramEmulator.host.setMinimized(false));
+		// Пока приложение выезжает, нажатия до него не доходят
+		await this.page.locator('iframe[title="Mini App"]').evaluate(async frame => {
+			await new Promise(requestAnimationFrame);
+			const moving = document.getAnimations().filter(a => a.effect?.target?.contains(frame));
+			await Promise.allSettled(moving.map(a => a.finished));
+		});
+	}
 
 	async setNetwork(network) {
 		if (!["online", "slow", "offline"].includes(network)) throw new Error(`Unknown network "${network}". Use online, slow or offline.`);
@@ -151,6 +159,8 @@ class Telegram {
 		} catch {
 			throw new Error("The keyboard did not open. It opens for a text field on a phone: check that the locator points to one and that the device is not a desktop or web client.");
 		}
+		// Дождаться конца выезда
+		await this.keyboard.evaluate(el => Promise.allSettled(el.getAnimations().map(a => a.finished)));
 	}
 
 	async closeKeyboard() {

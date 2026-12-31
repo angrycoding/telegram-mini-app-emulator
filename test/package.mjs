@@ -204,6 +204,34 @@ test('a press of normal length with the keyboard open', async ({ telegram }) => 
 	expect(await body.evaluate(() => (window as any).clicks)).toBe(3);
 });
 
+test('scrolling to a field while the keyboard is sliding in', async ({ telegram }) => {
+	const app = await telegram.open('/', { device: 'pixel8' }), body = app.locator('body'), { page } = telegram;
+	await body.evaluate(el => {
+		el.innerHTML = '<input id="top"><div style="height:900px"></div><input id="low">';
+		(window as any).clicks = 0;
+		addEventListener('click', () => (window as any).clicks++);
+	});
+	const frame = page.locator('iframe[title="Mini App"]'), before = (await frame.boundingBox())!;
+	// The slide stops halfway, as if the test were that fast
+	const pause = await page.addStyleTag({ content: '[data-telegram=keyboard] { animation-play-state: paused !important; animation-delay: -.15s !important; }' });
+	await app.locator('#top').fill('a');
+	await telegram.keyboard.waitFor();
+	await expect.poll(() => body.evaluate(() => innerHeight)).toBeLessThan(600);
+	await app.locator('#low').evaluate(e => e.scrollIntoView({ block: 'center' }));
+	await page.waitForTimeout(100);
+	const after = (await frame.boundingBox())!;
+	expect([after.x, after.y]).toEqual([before.x, before.y]);
+	await pause.evaluate(e => (e as Element).remove());
+
+	// restore() returns when the app has arrived
+	await telegram.minimize();
+	await page.waitForTimeout(400);
+	await telegram.restore();
+	expect((await frame.boundingBox())!.y).toBe(before.y);
+	await page.mouse.click(before.x + 100, before.y + 200);
+	await expect.poll(() => body.evaluate(() => (window as any).clicks)).toBe(1);
+});
+
 test('settings in the menu', async ({ telegram }) => {
 	await expect(telegram.openSettings()).rejects.toThrow('telegram.open()');
 	for (const options of [{ language: 'de-DE' }, { device: 'pixel8', language: 'ru-RU', mode: 'fullscreen' }] as const) {

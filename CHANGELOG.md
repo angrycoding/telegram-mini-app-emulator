@@ -2,6 +2,11 @@
 
 All notable changes to the npm package and the Chrome extension. Both share one version number. The Chrome Web Store may lag behind npm because of its review.
 
+## 2.5.1 (2026-12-31)
+
+- Fixed: if the app scrolled to a field while the on-screen keyboard was still sliding in, the whole app shifted by a few pixels, and a press at that moment was lost.
+- `telegram.openKeyboard()` and `telegram.restore()` wait until the keyboard and the app have stopped moving.
+
 ## 2.5.0 (2026-12-31)
 
 - Fixed: with the on-screen keyboard open, a press of normal length on a button of the app was lost. The keyboard closed while the button was still pressed, and the button moved away. Now the keyboard waits until the finger is lifted, as on a phone.
